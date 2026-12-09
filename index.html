@@ -1,18 +1,38 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>鹦鹉话术生成</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23070b10'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%232ee6c5' stroke-width='5'/%3E%3C/svg%3E">
 <style>
 :root{
   --ink:#1a1a1a; --ink2:#4b5563; --ink3:#6b7280;
   --green:#1f5c4a; --green-l:#e8f2ee; --green-b:#9dbfae;
   --line:#dde5e1; --bg:#ffffff; --card:#f7f9f8;
+  --surface:#ffffff; --surface-2:#f4f7f6; --line-soft:#eef2f0; --warn-em:#fbd9d2;
   --warn:#a03a2c; --warn-l:#fdf0ee;
   --amber:#8a6100; --amber-l:#fdf6e8;
   --blue:#1f4e79; --blue-l:#eef4fa;
+  --neon:#2ee6c5; --violet:#7b5cff;
 }
+/* ============ 深色主题（默认启用） ============ */
+html.dark{
+  --ink:#e7eef6; --ink2:#a2b4c4; --ink3:#7a8d9e;
+  --green:#2ee6c5; --green-l:rgba(46,230,197,.10); --green-b:rgba(46,230,197,.30);
+  --line:#1e2a36; --bg:#070b10; --card:#0d131a;
+  --surface:#111922; --surface-2:#0b1219; --line-soft:#1a2430; --warn-em:rgba(255,92,70,.26);
+  --warn:#ff7d68; --warn-l:rgba(255,92,70,.09);
+  --amber:#f0c05a; --amber-l:rgba(240,192,90,.09);
+  --blue:#6fb6ff; --blue-l:rgba(111,182,255,.09);
+  color-scheme:dark;
+}
+html.dark button{color:#04211c}
+html.dark button.ghost,html.dark button.warn{color:var(--green)}
+html.dark button.warn{color:var(--warn)}
+html.dark option{background:#111922;color:#e7eef6}
+html.dark .callout b{color:#f9dfa6}
+html.dark .callout.blue b{color:#a8d5ff}
 *{box-sizing:border-box;margin:0;padding:0}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
@@ -44,11 +64,11 @@ h2.sec{font-size:13px;color:var(--green);font-weight:700;margin:18px 0 8px;
   display:flex;justify-content:space-between;align-items:center}
 h2.sec:first-child{margin-top:0}
 h2.sec .mini{font-size:11px;font-weight:600;color:var(--green);cursor:pointer;
-  border:1px solid var(--green-b);border-radius:4px;padding:1px 7px;background:#fff}
+  border:1px solid var(--green-b);border-radius:4px;padding:1px 7px;background:var(--surface)}
 label{display:block;font-size:12px;color:var(--ink2);margin-bottom:4px;font-weight:600}
 select,input,textarea{
   width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:5px;
-  font-size:13px;font-family:inherit;background:#fff;color:var(--ink);margin-bottom:10px
+  font-size:13px;font-family:inherit;background:var(--surface);color:var(--ink);margin-bottom:10px
 }
 select:focus,input:focus,textarea:focus{outline:none;border-color:var(--green)}
 textarea{resize:vertical;min-height:60px;line-height:1.6}
@@ -59,10 +79,10 @@ button{
   border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer;font-weight:600
 }
 button:hover{opacity:.88}
-button.ghost{background:#fff;color:var(--green)}
+button.ghost{background:var(--surface);color:var(--green)}
 button.sm{padding:5px 10px;font-size:12px}
 button.mini{padding:2px 8px;font-size:11px;border-radius:4px}
-button.warn{background:#fff;color:var(--warn);border-color:#e2b7ae}
+button.warn{background:var(--surface);color:var(--warn);border-color:var(--warn-em)}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
 .tab{padding:8px 13px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;
@@ -73,28 +93,28 @@ button.warn{background:#fff;color:var(--warn);border-color:#e2b7ae}
   background:var(--warn);color:#fff;border-radius:8px;font-size:11px;line-height:16px;text-align:center}
 .tab .badge.zero{background:var(--green)}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.seg button{padding:6px 10px;font-size:12px;background:#fff;color:var(--ink2);
+.seg button{padding:6px 10px;font-size:12px;background:var(--surface);color:var(--ink2);
   border:1px solid var(--line);font-weight:500}
 .seg button.on{background:var(--green-l);color:var(--green);border-color:var(--green-b);font-weight:700}
 .empty{text-align:center;color:var(--ink3);padding:60px 20px;font-size:13px}
-.beat{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden;background:#fff}
+.beat{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden;background:var(--surface)}
 .beat-h{display:flex;justify-content:space-between;align-items:center;gap:10px;
   padding:9px 14px;background:var(--green-l);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .beat-h .t{font-size:13px;font-weight:700;color:var(--green)}
 .beat-h .m{font-size:11.5px;color:var(--ink2)}
 .beat-b{padding:12px 14px}
 .line{font-family:"Kaiti SC","STKaiti",KaiTi,"Songti SC",serif;font-size:15.5px;
-  line-height:2.0;padding:8px 0;border-bottom:1px dashed #eef2f0}
+  line-height:2.0;padding:8px 0;border-bottom:1px dashed var(--line-soft)}
 .line:last-child{border-bottom:none}
-.cue{background:#f4f7f6;border-left:3px solid var(--green-b);padding:6px 10px;
+.cue{background:var(--surface-2);border-left:3px solid var(--green-b);padding:6px 10px;
   font-size:12px;color:var(--ink2);margin:7px 0;font-family:inherit;line-height:1.6}
-.kw{font-size:11.5px;color:var(--ink3);background:#fafcfb;border:1px solid var(--line);
+.kw{font-size:11.5px;color:var(--ink3);background:var(--surface-2);border:1px solid var(--line);
   padding:5px 9px;border-radius:4px;margin-top:8px;font-family:inherit}
 .kw b{color:var(--green);font-weight:600}
 .risk{border-left:3px solid var(--warn);background:var(--warn-l);padding:9px 12px;margin:8px 0;border-radius:0 5px 5px 0}
 .risk .h{font-size:12px;font-weight:700;color:var(--warn);margin-bottom:3px}
 .risk .o{font-size:12.5px;color:var(--ink);margin-bottom:4px}
-.risk .o em{font-style:normal;background:#fbd9d2;padding:0 3px;border-radius:2px;font-weight:700}
+.risk .o em{font-style:normal;background:var(--warn-em);padding:0 3px;border-radius:2px;font-weight:700}
 .risk .f{font-size:12.5px;color:var(--green)}
 .risk .f b{background:var(--green-l);padding:0 3px;border-radius:2px}
 .risk.lv2{border-left-color:var(--amber);background:var(--amber-l)}
@@ -115,14 +135,14 @@ th{background:var(--green-l);color:var(--green);font-weight:700;font-size:12px}
 .card-note b{color:var(--green)}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;
   background:var(--green-l);color:var(--green);margin-left:6px;font-weight:600}
-.tag.g{background:#eef1f0;color:var(--ink3)}
+.tag.g{background:var(--surface-2);color:var(--ink3)}
 .tag.b{background:var(--blue-l);color:var(--blue)}
 .selfcheck td:first-child{width:50%}
 footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
   font-size:11.5px;color:var(--ink3);line-height:1.8}
 
 /* 库管理 */
-.libsec{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.libsec{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
 .libsec h3{font-size:13px;color:var(--green);margin-bottom:10px}
 .liblist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .libitem{display:flex;justify-content:space-between;align-items:center;gap:8px;
@@ -130,7 +150,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
 .libitem .nm{font-weight:600;color:var(--ink)}
 .libitem .meta{color:var(--ink3);font-size:11px}
 .libitem .ops{display:flex;gap:5px;flex-shrink:0}
-.editor{border:1px solid var(--green-b);border-radius:6px;padding:12px;background:#fff;margin-top:10px}
+.editor{border:1px solid var(--green-b);border-radius:6px;padding:12px;background:var(--surface);margin-top:10px}
 .editor .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:700px){.editor .grid{grid-template-columns:1fr}}
 .editor label{margin-bottom:3px}
@@ -143,15 +163,216 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
 .pill{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:9px;
   background:var(--blue-l);color:var(--blue);font-weight:600;margin-left:4px}
 
+/* ============================================================
+   入口页 splash
+   ============================================================ */
+body.splashing{overflow:hidden}
+.splash{
+  position:fixed; inset:0; z-index:9000; overflow:hidden;
+  background:#05080c; color:#e7eef6;
+  display:flex; align-items:center;
+  transition:opacity .5s ease, transform .5s ease;
+}
+.splash.out{opacity:0; transform:scale(1.04); pointer-events:none}
+.splash-bg{
+  position:absolute; inset:0;
+  background:url("assets/cover.jpg") 78% center/cover no-repeat;
+  transform:scale(1.06); animation:splashZoom 18s ease-in-out infinite alternate;
+}
+@keyframes splashZoom{from{transform:scale(1.06)}to{transform:scale(1.14)}}
+.splash::after{
+  content:""; position:absolute; inset:0;
+  background:
+    linear-gradient(90deg,#05080c 0%,rgba(5,8,12,.92) 32%,rgba(5,8,12,.55) 58%,rgba(5,8,12,.18) 100%),
+    radial-gradient(60% 60% at 18% 45%,rgba(46,230,197,.14),transparent 70%),
+    radial-gradient(50% 50% at 85% 20%,rgba(123,92,255,.16),transparent 70%);
+}
+.splash-grid{
+  position:absolute; inset:0; opacity:.25; pointer-events:none;
+  background-image:linear-gradient(rgba(46,230,197,.14) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(46,230,197,.14) 1px,transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(70% 70% at 30% 50%,#000 10%,transparent 78%);
+  -webkit-mask-image:radial-gradient(70% 70% at 30% 50%,#000 10%,transparent 78%);
+}
+.splash-inner{position:relative; z-index:2; padding:0 clamp(24px,7vw,110px); max-width:860px}
+.splash-kicker{
+  display:inline-flex; align-items:center; gap:8px;
+  font-size:11.5px; letter-spacing:.26em; text-transform:uppercase;
+  color:#2ee6c5; font-weight:700; margin-bottom:22px;
+  border:1px solid rgba(46,230,197,.35); border-radius:999px; padding:6px 14px;
+  background:rgba(46,230,197,.06);
+  animation:fadeUp .8s .05s both;
+}
+.splash-kicker::before{content:"";width:6px;height:6px;border-radius:50%;background:#2ee6c5;box-shadow:0 0 10px #2ee6c5;animation:pulse 1.8s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.splash-title{
+  font-size:clamp(40px,7.2vw,78px); line-height:1.06; font-weight:800;
+  letter-spacing:.02em; margin-bottom:20px;
+  background:linear-gradient(100deg,#ffffff 8%,#c9fff4 38%,#8ee9ff 62%,#b9a7ff 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation:fadeUp .9s .12s both;
+}
+.splash-title em{font-style:normal; display:block; font-size:.3em; letter-spacing:.3em;
+  margin-top:16px; font-weight:600; color:#8ee9ff; -webkit-text-fill-color:#8ee9ff}
+.splash-sub{
+  font-size:clamp(13px,1.5vw,16px); line-height:1.95; color:#9fb2c4;
+  max-width:580px; margin-bottom:34px;
+  animation:fadeUp .9s .2s both;
+}
+.splash-sub b{color:#e7eef6;font-weight:600}
+.splash-actions{display:flex; gap:12px; flex-wrap:wrap; animation:fadeUp .9s .28s both}
+.enter-btn{
+  display:inline-flex; align-items:center; gap:10px;
+  font-family:inherit; font-size:15px; font-weight:700; padding:14px 26px; border-radius:999px;
+  border:none; cursor:pointer; color:#04211c;
+  background:linear-gradient(120deg,#2ee6c5,#6ee7ff);
+  box-shadow:0 8px 30px rgba(46,230,197,.28), inset 0 0 0 1px rgba(255,255,255,.25);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.enter-btn:hover{transform:translateY(-2px); box-shadow:0 14px 40px rgba(46,230,197,.4); opacity:1}
+.enter-btn span{font-size:17px; transition:transform .18s}
+.enter-btn:hover span{transform:translateX(4px)}
+.enter-btn.alt{background:transparent; color:#cfe3f2; border:1px solid rgba(255,255,255,.22); box-shadow:none; font-weight:600}
+.enter-btn.alt:hover{border-color:rgba(46,230,197,.55); color:#fff; transform:translateY(-2px)}
+.splash-meta{margin-top:30px; font-size:11.5px; color:#6b7f90; animation:fadeUp .9s .36s both}
+.splash-meta b{color:#9fb2c4}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(max-width:820px){
+  .splash{align-items:flex-end; padding-bottom:9vh}
+  .splash-bg{background-position:72% 28%}
+  .splash::after{background:
+    linear-gradient(180deg,rgba(5,8,12,.5) 0%,rgba(5,8,12,.72) 42%,rgba(5,8,12,.97) 80%),
+    radial-gradient(60% 50% at 70% 22%,rgba(123,92,255,.18),transparent 70%)}
+  .splash-title{font-size:clamp(34px,10vw,46px)}
+  .splash-sub{font-size:13px; margin-bottom:26px}
+  .enter-btn{padding:13px 22px; font-size:14px}
+}
+
+/* ============================================================
+   预演台：数字人 + 声音预演
+   ============================================================ */
+.stage-grid{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+@media(max-width:860px){.stage-grid{grid-template-columns:1fr}}
+.avatar-card{
+  position:relative; border:1px solid var(--line); border-radius:14px; padding:18px 14px 14px;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(46,230,197,.10),transparent 65%),var(--surface);
+  overflow:hidden;
+}
+.avatar-card::before{
+  content:""; position:absolute; left:-40%; right:-40%; top:-40%; height:80%;
+  background:conic-gradient(from 0deg,transparent,rgba(46,230,197,.12),transparent 40%);
+  animation:spin 9s linear infinite; pointer-events:none;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.avatar-stage{position:relative; z-index:1; display:flex; justify-content:center}
+#avatar{width:100%; max-width:260px; height:auto; display:block}
+.avatar-status{position:relative;z-index:1;text-align:center;font-size:11.5px;letter-spacing:.16em;
+  color:var(--ink3);margin-top:6px;text-transform:uppercase}
+.avatar-status.live{color:var(--green)}
+.avatar-status.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--green);margin-right:7px;vertical-align:middle;box-shadow:0 0 8px var(--green);animation:pulse 1s infinite}
+#mouth{transform-box:fill-box; transform-origin:center}
+.speaking #mouth{animation:talk .26s infinite alternate ease-in-out}
+@keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1.4)}}
+#ringA{transform-box:fill-box;transform-origin:center}
+.speaking #ringA{animation:spin 5s linear infinite}
+#glow{transition:opacity .3s}
+.speaking #glow{opacity:.9}
+.wave{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:34px;margin-top:10px;position:relative;z-index:1}
+.wave i{display:block;width:3px;border-radius:2px;height:4px;opacity:.28;
+  background:linear-gradient(180deg,var(--green),rgba(46,230,197,.2));transition:height .12s ease,opacity .2s}
+.wave.on i{opacity:.95}
+.stage-side{display:flex;flex-direction:column;gap:14px}
+.stage-ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--surface)}
+.stage-ctrl label{display:inline;margin:0;font-size:12px;color:var(--ink3);white-space:nowrap}
+.stage-ctrl input[type=range]{width:110px;accent-color:var(--green);margin:0}
+.stage-ctrl select{width:auto;min-width:132px;margin:0;padding:5px 8px;font-size:12px}
+.stage-ctrl .sp{flex:1}
+.stage-lines{border:1px solid var(--line);border-radius:10px;background:var(--surface);
+  max-height:52vh;overflow-y:auto;padding:8px 6px}
+.stage-line{font-family:"Kaiti SC","STKaiti",KaiTi,"Songti SC",serif;
+  font-size:16px;line-height:2;padding:7px 12px;border-radius:6px;color:var(--ink2);
+  transition:background .2s,color .2s,transform .2s}
+.stage-line .bid{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  font-size:10px;letter-spacing:.08em;color:var(--ink3);margin-right:9px;
+  border:1px solid var(--line);border-radius:4px;padding:0 4px;vertical-align:2px}
+.stage-line.now{background:var(--green-l);color:var(--ink);box-shadow:inset 3px 0 0 var(--green);transform:translateX(2px)}
+.stage-line.now .bid{color:var(--green);border-color:var(--green-b)}
+.stage-empty{padding:50px 20px;text-align:center;color:var(--ink3);font-size:13px}
+
+/* ============================================================
+   练功房
+   ============================================================ */
+.drill-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}
+@media(max-width:900px){.drill-grid{grid-template-columns:1fr}}
+.drill-video-wrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  background:#05080c;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+#drillVideo{width:100%;height:100%;object-fit:cover;display:block;background:#05080c}
+.drill-video-wrap .ph{position:absolute;color:#5c7082;font-size:12.5px;text-align:center;line-height:1.9;padding:0 18px}
+.rec-dot{position:absolute;top:10px;left:10px;display:none;align-items:center;gap:6px;
+  background:rgba(255,60,50,.16);border:1px solid rgba(255,90,80,.5);border-radius:999px;
+  padding:3px 9px;font-size:11px;color:#ff8b7c;font-weight:700;z-index:2}
+.rec-dot.on{display:flex}
+.rec-dot i{width:7px;height:7px;border-radius:50%;background:#ff5a46;animation:pulse 1s infinite}
+.drill-ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.rec-time{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--ink2);
+  border:1px solid var(--line);border-radius:6px;padding:5px 10px;background:var(--surface)}
+.score-box{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px}
+.score-top{display:flex;align-items:baseline;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.score-num{font-size:40px;font-weight:800;line-height:1;color:var(--green);letter-spacing:-1px}
+.score-num.mid{color:var(--amber)}
+.score-num.bad{color:var(--warn)}
+.score-num small{font-size:13px;font-weight:600;color:var(--ink3);margin-left:2px}
+.score-lv{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--green-l);color:var(--green)}
+.score-lv.mid{background:var(--amber-l);color:var(--amber)}
+.score-lv.bad{background:var(--warn-l);color:var(--warn)}
+.metrics{display:flex;flex-direction:column;gap:11px}
+.metric .mh{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;margin-bottom:5px;gap:8px}
+.metric .mh b{font-size:12px;color:var(--ink);font-weight:700}
+.metric .mh span{color:var(--ink3);font-size:11.5px;text-align:right}
+.bar{height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;width:0;transition:width .6s ease;
+  background:linear-gradient(90deg,var(--green),#6ee7ff)}
+.bar i.mid{background:linear-gradient(90deg,var(--amber),#ffd27a)}
+.bar i.bad{background:linear-gradient(90deg,var(--warn),#ff9b8a)}
+.drill-tips{margin-top:14px;font-size:12.5px;line-height:1.9;color:var(--ink2)}
+.drill-tips li{margin-left:16px;margin-bottom:5px}
+.transcript{margin-top:12px;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;
+  font-size:12px;line-height:1.8;color:var(--ink2);max-height:130px;overflow-y:auto;background:var(--surface-2)}
+.transcript:empty{display:none}
+.envwarn{margin-bottom:14px}
+
 @media print{
+  html.dark{--bg:#fff;--card:#f7f9f8;--surface:#fff;--surface-2:#f4f7f6;--ink:#1a1a1a;--ink2:#4b5563;
+    --ink3:#6b7280;--line:#dde5e1;--line-soft:#eef2f0;--green:#1f5c4a;--green-l:#e8f2ee;--green-b:#9dbfae;
+    --warn:#a03a2c;--warn-l:#fdf0ee;--amber:#8a6100;--amber-l:#fdf6e8;--blue:#1f4e79;--blue-l:#eef4fa;
+    color-scheme:light}
+  html.dark button{color:#fff}
   .panel.sticky,.tabs,.btnrow,header .sub,footer,.topbar{display:none}
+  .splash{display:none!important}
   .layout{grid-template-columns:1fr}
   body{font-size:12px}
   .beat{page-break-inside:avoid}
 }
 </style>
 </head>
-<body>
+<body class="splashing">
+<div class="splash" id="splash">
+  <div class="splash-bg"></div>
+  <div class="splash-grid"></div>
+  <div class="splash-inner">
+    <div class="splash-kicker">Live Script Studio</div>
+    <h1 class="splash-title">鹦鹉话术生成<em>让每一句话都有依据</em></h1>
+    <p class="splash-sub"><b>品类决定什么算证据，人群决定讲哪几条。</b><br>八段骨架 · 合规过闸 · 声音预演 · 练功房复盘</p>
+    <div class="splash-actions">
+      <button class="enter-btn" onclick="enterStudio()">进入工作台 <span>→</span></button>
+      <button class="enter-btn alt" onclick="enterStudio('drill')">直接进练功房</button>
+    </div>
+    <div class="splash-meta">v1.5.0 · 数据全部存在你本机浏览器，不上传、不联网 · 按 Enter 也能进</div>
+  </div>
+</div>
 <div class="wrap">
 
 <header>
@@ -165,6 +386,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
 </header>
 
 <div class="topbar">
+  <button class="ghost sm" onclick="backToSplash()">← 入口</button>
   <button class="ghost sm" onclick="kitImportClick()">导入品牌包 / 库</button>
   <button class="ghost sm" onclick="exportKit()">导出品牌包</button>
   <button class="ghost sm" onclick="exportLibOnly()">仅导出我的库</button>
@@ -214,6 +436,8 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
   <div class="panel">
     <div class="tabs">
       <div class="tab on" id="tab-script" onclick="switchTab('script')">口播稿</div>
+      <div class="tab" id="tab-stage" onclick="switchTab('stage')">预演台</div>
+      <div class="tab" id="tab-drill" onclick="switchTab('drill')">练功房</div>
       <div class="tab" id="tab-risk" onclick="switchTab('risk')">合规体检 <span class="badge zero" id="risk-badge">0</span></div>
       <div class="tab" id="tab-check" onclick="switchTab('check')">交稿自检</div>
       <div class="tab" id="tab-cat" onclick="switchTab('cat')">品类卡</div>
@@ -221,6 +445,131 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
     </div>
 
     <div id="view-script"><div class="empty">左侧填好卖点，点「生成口播稿」。<br>品类会决定证据池与合规红线，人群会决定卖点排序。</div></div>
+
+    <div id="view-stage" style="display:none">
+      <div class="stage-grid">
+        <div class="avatar-card">
+          <div class="avatar-stage">
+            <svg id="avatar" viewBox="0 0 260 300" xmlns="http://www.w3.org/2000/svg" aria-label="数字人主播示意形象">
+              <defs>
+                <linearGradient id="gLine" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#2ee6c5"/><stop offset=".55" stop-color="#6ee7ff"/><stop offset="1" stop-color="#7b5cff"/>
+                </linearGradient>
+                <radialGradient id="gGlow" cx=".5" cy=".42" r=".55">
+                  <stop offset="0" stop-color="#2ee6c5" stop-opacity=".32"/><stop offset="1" stop-color="#2ee6c5" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <circle id="glow" cx="130" cy="132" r="112" fill="url(#gGlow)" opacity=".45"/>
+              <g id="ringA" fill="none" stroke="url(#gLine)" stroke-opacity=".32">
+                <circle cx="130" cy="132" r="98" stroke-dasharray="3 8"/>
+                <circle cx="130" cy="132" r="110" stroke-dasharray="1 13"/>
+              </g>
+              <path d="M50 300 C54 236 90 205 130 205 C170 205 206 236 210 300" fill="none" stroke="url(#gLine)" stroke-width="1.6" stroke-opacity=".75"/>
+              <path d="M74 300 C78 250 100 225 130 225 C160 225 182 250 186 300" fill="none" stroke="url(#gLine)" stroke-width="1" stroke-opacity=".28"/>
+              <path d="M117 195 V214 M143 195 V214" stroke="url(#gLine)" stroke-width="1.4" stroke-opacity=".65"/>
+              <ellipse cx="130" cy="140" rx="42" ry="52" fill="none" stroke="url(#gLine)" stroke-width="1.7"/>
+              <path d="M88 138 C84 96 106 70 130 70 C154 70 176 96 172 138" fill="none" stroke="url(#gLine)" stroke-width="1.4" stroke-opacity=".85"/>
+              <path d="M90 124 C96 106 110 98 130 98 C150 98 164 106 170 124" fill="none" stroke="url(#gLine)" stroke-width="1" stroke-opacity=".4"/>
+              <path d="M88 136 C78 172 84 200 96 212 M172 136 C182 172 176 200 164 212" fill="none" stroke="url(#gLine)" stroke-width="1.1" stroke-opacity=".5"/>
+              <path d="M98 118 C92 148 94 176 101 198 M162 118 C168 148 166 176 159 198" fill="none" stroke="url(#gLine)" stroke-width=".8" stroke-opacity=".28"/>
+              <path d="M108 136 q7 -6 14 0" fill="none" stroke="url(#gLine)" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M138 136 q7 -6 14 0" fill="none" stroke="url(#gLine)" stroke-width="1.7" stroke-linecap="round"/>
+              <ellipse id="mouth" cx="130" cy="165" rx="9" ry="2.6" fill="#2ee6c5" fill-opacity=".9"/>
+              <path d="M86 140 C82 96 104 74 130 74 C156 74 178 96 174 140" fill="none" stroke="url(#gLine)" stroke-width="2.3" stroke-linecap="round"/>
+              <rect x="77" y="132" width="12" height="25" rx="6" fill="#0b1219" stroke="url(#gLine)" stroke-width="1.6"/>
+              <rect x="171" y="132" width="12" height="25" rx="6" fill="#0b1219" stroke="url(#gLine)" stroke-width="1.6"/>
+              <path d="M82 157 C82 176 96 186 111 187" fill="none" stroke="url(#gLine)" stroke-width="1.4" stroke-linecap="round"/>
+              <circle cx="112" cy="187" r="3.6" fill="#2ee6c5" fill-opacity=".9"/>
+              <g stroke="url(#gLine)" stroke-opacity=".55" stroke-width="1.1" stroke-linecap="round">
+                <path d="M106 250 v-8"/><path d="M114 255 v-18"/><path d="M122 259 v-26"/>
+                <path d="M130 261 v-30"/><path d="M138 257 v-22"/><path d="M146 253 v-13"/>
+              </g>
+            </svg>
+          </div>
+          <div class="avatar-status" id="avatarStatus">待机 · STANDBY</div>
+          <div class="wave" id="wave"></div>
+        </div>
+        <div class="stage-side">
+          <div class="stage-empty" id="stageEmpty">还没生成口播稿。<br>先在左边填卖点、点「生成口播稿」，再来预演。</div>
+          <div id="stageBody" style="display:none">
+            <div class="stage-ctrl">
+              <label>语速</label>
+              <input type="range" id="ttsRate" min="0.7" max="1.4" step="0.05" value="1" oninput="ttsRateLabel()">
+              <span id="ttsRateVal" style="font-size:12px;color:var(--ink3);min-width:42px">1.00×</span>
+              <label>音色</label>
+              <select id="ttsVoice"></select>
+              <span class="sp"></span>
+              <button id="ttsBtn" onclick="ttsToggle()">开始预演</button>
+              <button class="ghost" onclick="ttsStop(true)">停止</button>
+            </div>
+            <div class="stage-lines" id="stageLines"></div>
+          </div>
+          <div class="callout blue">
+            <b>这一台在做什么：</b>用浏览器自带的语音合成把稿子念出来，专门听<b>断句、语速、一口气能不能说完</b>。
+            数字人是线框示意形象，嘴部只跟着声音开合——<b>不是真人数字人，也不做唇形同步</b>。
+            每台设备音色不同，最终仍以你真人口播为准。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-drill" style="display:none">
+      <div class="callout envwarn" id="drillEnv"></div>
+      <div class="drill-grid">
+        <div>
+          <div class="drill-video-wrap">
+            <video id="drillVideo" playsinline muted></video>
+            <div class="ph" id="drillPh">摄像头还没开<br>点下面的「开始录制」</div>
+            <div class="rec-dot" id="recDot"><i></i><span id="recDotTxt">REC</span></div>
+          </div>
+          <div class="drill-ctrl">
+            <button id="recBtn" onclick="recToggle()">开始录制</button>
+            <span class="rec-time" id="recTime">00:00</span>
+            <button class="ghost sm" id="dlBtn" onclick="recDownload()" disabled>下载录像</button>
+            <button class="ghost sm" onclick="drillReset()">清空重来</button>
+          </div>
+          <div class="hint" style="margin-top:10px;margin-bottom:0">
+            建议录 1–3 分钟，看着屏幕上的稿子念，别背。录完点「结束录制」，右边自动出分。
+          </div>
+          <div class="transcript" id="drillTranscript"></div>
+        </div>
+        <div class="score-box">
+          <div class="score-top">
+            <div class="score-num" id="scoreNum">--<small> / 100</small></div>
+            <div class="score-lv" id="scoreLv">还没录</div>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="mh"><b>语速</b><span id="mSpeed">—</span></div>
+              <div class="bar"><i id="bSpeed"></i></div>
+            </div>
+            <div class="metric">
+              <div class="mh"><b>发声占比</b><span id="mVoice">—</span></div>
+              <div class="bar"><i id="bVoice"></i></div>
+            </div>
+            <div class="metric">
+              <div class="mh"><b>长停顿</b><span id="mPause">—</span></div>
+              <div class="bar"><i id="bPause"></i></div>
+            </div>
+            <div class="metric">
+              <div class="mh"><b>口头禅</b><span id="mFill">—</span></div>
+              <div class="bar"><i id="bFill"></i></div>
+            </div>
+            <div class="metric">
+              <div class="mh"><b>话术覆盖</b><span id="mCover">—</span></div>
+              <div class="bar"><i id="bCover"></i></div>
+            </div>
+          </div>
+          <ul class="drill-tips" id="drillTips"><li>录一段，这里会给出分项分数和改法。</li></ul>
+        </div>
+      </div>
+      <div class="callout" style="margin-top:16px">
+        <b>评分怎么来的（说清楚，不吹）：</b>全部在你这台设备上算，不联网、不上传录像。
+        语速、发声占比、长停顿来自麦克风音量信号；口头禅和话术覆盖需要浏览器的语音识别，
+        <b>国内多数浏览器不支持或需联网</b>，不可用时这两项会标「未测」而不是给假分。这是规则打分，不是大模型点评。
+      </div>
+    </div>
+
     <div id="view-risk" style="display:none"></div>
     <div id="view-check" style="display:none"></div>
     <div id="view-cat" style="display:none"></div>
@@ -255,7 +604,7 @@ footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
    后续更新内容：改 BUILTIN 即可（带版本号），或导入新的品牌包
    ========================================================= */
 
-const BUILTIN_VERSION = '1.4.0';
+const BUILTIN_VERSION = '1.5.0';
 
 const BUILTIN = {
   brand: { name:'通用版', slogan:'内置品类 · 全行业可用', contact:'' },
@@ -472,6 +821,11 @@ function init(){
   renderCatNote();
   renderBrandbar();
   renderKitInfo();
+  if('speechSynthesis' in window){
+    speechSynthesis.onvoiceschanged=()=>{
+      if(el('view-stage') && el('view-stage').style.display!=='none') fillVoices();
+    };
+  }
 }
 
 function fill(sel,obj,key){
@@ -801,20 +1155,523 @@ function render(){
   renderRisk();
   renderCheck();
   renderCatCard();
-  el('actions').style.display='flex';
+  el('actions').style.display=(el('view-script').style.display!=='none')?'flex':'none';
   const n=STATE.risks.length;
   const b=el('risk-badge');
   b.textContent=n; b.className='badge'+(n===0?' zero':'');
+  if(el('view-stage') && el('view-stage').style.display!=='none') renderStage();
 }
 
 function switchTab(t){
-  ['script','risk','check','cat','lib'].forEach(k=>{
+  ['script','stage','drill','risk','check','cat','lib'].forEach(k=>{
     el('view-'+k).style.display=(k===t?'block':'none');
     el('tab-'+k).className='tab'+(k===t?' on':'');
   });
+  if(t!=='stage') ttsStop(false);
+  if(t!=='drill' && REC && REC.mr && REC.mr.state==='recording') recStop();
+  const act=el('actions');
+  if(act) act.style.display=(t==='script'&&STATE.script)?'flex':'none';
   if(t==='lib') renderLib();
+  if(t==='stage') renderStage();
+  if(t==='drill') renderDrill();
 }
 
+/* =========================================================
+   入口页
+   ========================================================= */
+function enterStudio(tab){
+  const sp=el('splash');
+  if(sp){
+    sp.classList.add('out');
+    setTimeout(()=>{ sp.style.display='none'; },520);
+  }
+  document.body.classList.remove('splashing');
+  if(tab) switchTab(tab);
+  window.scrollTo(0,0);
+}
+function backToSplash(){
+  ttsStop(true);
+  if(REC && REC.mr && REC.mr.state==='recording') recStop();
+  const sp=el('splash');
+  if(sp){
+    sp.style.display='flex';
+    void sp.offsetWidth;
+    sp.classList.remove('out');
+  }
+  document.body.classList.add('splashing');
+  window.scrollTo(0,0);
+}
+document.addEventListener('keydown',e=>{
+  const sp=el('splash');
+  if(e.key==='Enter' && sp && sp.style.display!=='none' && !sp.classList.contains('out')){
+    enterStudio();
+  }
+});
+
+/* =========================================================
+   预演台：数字人 + 浏览器语音合成
+   说明：TTS 只用于听断句与节奏；口型是示意动画，不做真实唇形同步。
+   ========================================================= */
+let TTS={lines:[],idx:-1,on:false,utt:null,rate:1,voiceList:[]};
+let WAVE={timer:null};
+
+function stageLinesData(){
+  if(!STATE.script) return [];
+  const out=[];
+  STATE.script.forEach(b=>{
+    b.lines.forEach(raw=>{
+      const t=String(raw).replace(/[（(][^）)]*[）)]/g,'').replace(/^[　\s]+/,'').trim();
+      if(t) out.push({text:t,raw:raw,beat:b.id});
+    });
+  });
+  return out;
+}
+
+function renderStage(){
+  const lines=stageLinesData();
+  const has=lines.length>0;
+  el('stageEmpty').style.display=has?'none':'block';
+  el('stageBody').style.display=has?'block':'none';
+  if(!has){ el('stageLines').innerHTML=''; el('stageLines').dataset.sig=''; TTS.lines=[]; return; }
+  TTS.lines=lines;
+  const sig=lines.map(l=>l.raw).join('|');
+  if(el('stageLines').dataset.sig!==sig){
+    el('stageLines').dataset.sig=sig;
+    el('stageLines').innerHTML=lines.map((l,i)=>
+      '<div class="stage-line" data-i="'+i+'"><span class="bid">'+esc(l.beat)+'</span>'+esc(l.text)+'</div>').join('');
+  }
+  if(!el('wave').children.length) buildWave();
+  fillVoices();
+  ttsRateLabel();
+}
+
+function buildWave(){
+  const w=el('wave');
+  if(!w) return;
+  let h='';
+  for(let i=0;i<26;i++) h+='<i></i>';
+  w.innerHTML=h;
+}
+
+function fillVoices(){
+  const sel=el('ttsVoice');
+  if(!sel) return;
+  if(!('speechSynthesis' in window)){
+    sel.innerHTML='<option>本机不支持语音合成</option>';
+    return;
+  }
+  const all=speechSynthesis.getVoices();
+  let list=all.filter(v=>/^zh|cmn|Chinese/i.test(v.lang)||/Chinese|中文|普通话|Ting|Mei|Yun|Xiao/i.test(v.name));
+  if(!list.length) list=all;
+  TTS.voiceList=list;
+  const keep=sel.value;
+  sel.innerHTML=list.length
+    ? list.map((v,i)=>'<option value="'+i+'">'+esc(v.name)+' · '+esc(v.lang)+'</option>').join('')
+    : '<option value="">无可用音色</option>';
+  if(keep && list[+keep]) sel.value=keep;
+}
+
+function ttsRateLabel(){
+  const r=parseFloat(el('ttsRate').value)||1;
+  el('ttsRateVal').textContent=r.toFixed(2)+'×';
+  TTS.rate=r;
+}
+
+function setAvatar(on){
+  const card=document.querySelector('.avatar-card');
+  if(card) card.classList.toggle('speaking',!!on);
+  const w=el('wave');
+  if(w) w.classList.toggle('on',!!on);
+  const st=el('avatarStatus');
+  if(st){
+    st.textContent=on?'预演中 · SPEAKING':'待机 · STANDBY';
+    st.className='avatar-status'+(on?' live':'');
+  }
+  if(WAVE.timer){ clearInterval(WAVE.timer); WAVE.timer=null; }
+  if(on && w){
+    WAVE.timer=setInterval(()=>{
+      const bars=w.children;
+      for(let i=0;i<bars.length;i++){
+        const base=Math.abs(Math.sin(Date.now()/170+i*0.6));
+        bars[i].style.height=(5+base*25*(0.35+Math.random()*0.65)).toFixed(1)+'px';
+      }
+    },90);
+  }else if(w){
+    for(let i=0;i<w.children.length;i++) w.children[i].style.height='4px';
+  }
+}
+
+function highlight(i){
+  const box=el('stageLines');
+  if(!box) return;
+  for(let k=0;k<box.children.length;k++){
+    const n=box.children[k];
+    n.classList.toggle('now',k===i);
+    if(k===i){
+      const top=n.offsetTop-box.offsetTop;
+      if(top<box.scrollTop || top+n.offsetHeight>box.scrollTop+box.clientHeight){
+        box.scrollTop=Math.max(0,top-box.clientHeight/2+n.offsetHeight/2);
+      }
+    }
+  }
+}
+
+function ttsToggle(){
+  if(!('speechSynthesis' in window)){ alert('这个浏览器不支持语音合成，换 Chrome / Edge / Safari 试试。'); return; }
+  if(TTS.on){ ttsPause(); return; }
+  if(!TTS.lines.length){ alert('先生成口播稿，再来预演。'); return; }
+  speakFrom(TTS.idx>=0?TTS.idx:0);
+}
+
+function speakFrom(i){
+  if(i>=TTS.lines.length){ ttsStop(true); return; }
+  TTS.on=true; TTS.idx=i;
+  el('ttsBtn').textContent='暂停';
+  setAvatar(true);
+  highlight(i);
+  const u=new SpeechSynthesisUtterance(TTS.lines[i].text);
+  u.lang='zh-CN';
+  u.rate=TTS.rate;
+  u.pitch=1;
+  const vi=parseInt(el('ttsVoice').value,10);
+  if(TTS.voiceList[vi]) u.voice=TTS.voiceList[vi];
+  u.onend=()=>{ if(TTS.on && TTS.idx===i) speakFrom(i+1); };
+  u.onerror=()=>{ if(TTS.on && TTS.idx===i) speakFrom(i+1); };
+  TTS.utt=u;
+  speechSynthesis.speak(u);
+}
+
+function ttsPause(){
+  TTS.on=false;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  el('ttsBtn').textContent='接着念';
+  setAvatar(false);
+}
+
+function ttsStop(reset){
+  TTS.on=false;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  const b=el('ttsBtn');
+  if(b) b.textContent='开始预演';
+  setAvatar(false);
+  if(reset){ TTS.idx=-1; highlight(-1); }
+}
+
+/* =========================================================
+   练功房：录制 + 本地信号分析 + 规则评分
+   边界：不联网、不上传；语速/发声/停顿来自音量信号；
+   口头禅与话术覆盖依赖浏览器语音识别，国内常不可用。
+   ========================================================= */
+let REC={stream:null,mr:null,chunks:[],t0:0,timer:null,ac:null,analyser:null,buf:null,raf:null,
+  voiced:0,silent:0,pauses:0,silentRun:0,maxSilent:0,duration:0,asr:null,asrText:'',url:null,last:0};
+
+function drillEnv(){
+  const fileProto=location.protocol==='file:';
+  const secure=!!window.isSecureContext;
+  const hasGum=!!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  return {fileProto,secure,hasGum,ok:!fileProto&&secure&&hasGum};
+}
+
+function renderDrill(){
+  const e=drillEnv();
+  const box=el('drillEnv');
+  if(!box) return;
+  if(e.ok){ box.style.display='none'; return; }
+  box.style.display='block';
+  if(e.fileProto){
+    box.innerHTML='<b>现在是本地文件打开，摄像头基本都会被浏览器拦掉。</b>'+
+      '生成稿子、声音预演都能用，只有「录制」这一项要放到 https 链接下才给权限。'+
+      '在线版：<a href="https://qingcheng1103.github.io/yingwu/" target="_blank" rel="noopener" style="color:var(--green)">qingcheng1103.github.io/yingwu</a>'+
+      '（或用 localhost 起个本地服务）。下面仍可点录制，但大概率会被拒。';
+  }else if(!e.secure){
+    box.innerHTML='<b>当前不是安全连接，浏览器不给摄像头权限。</b>把页面放到 https 下再进练功房。';
+  }else{
+    box.innerHTML='<b>这个浏览器不支持摄像头调用。</b>换 Chrome / Edge / Safari 的新版本再试。';
+  }
+}
+
+function fmt(sec){
+  const m=Math.floor(sec/60), s=Math.floor(sec%60);
+  return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+
+async function recToggle(){
+  if(REC.mr && REC.mr.state==='recording'){ recStop(); return; }
+  const e=drillEnv();
+  if(!e.ok){
+    alert('当前环境不能录制：需要 https 或 localhost 打开。\n本地双击时，浏览器会拦掉摄像头。');
+    return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{width:{ideal:1280},height:{ideal:960},facingMode:'user'},
+      audio:{echoCancellation:true,noiseSuppression:true}
+    });
+    REC.stream=stream;
+    const v=el('drillVideo');
+    v.removeAttribute('src');
+    v.srcObject=stream; v.muted=true; v.controls=false;
+    v.play().catch(()=>{});
+    el('drillPh').style.display='none';
+
+    const AC=window.AudioContext||window.webkitAudioContext;
+    REC.ac=new AC();
+    const src=REC.ac.createMediaStreamSource(stream);
+    REC.analyser=REC.ac.createAnalyser();
+    REC.analyser.fftSize=1024;
+    src.connect(REC.analyser);
+    REC.buf=new Float32Array(REC.analyser.fftSize);
+
+    REC.voiced=0; REC.silent=0; REC.pauses=0; REC.silentRun=0; REC.maxSilent=0;
+    REC.t0=performance.now(); REC.last=REC.t0;
+    sampleLoop();
+
+    const cand=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+    let mime='';
+    for(const c of cand){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(c)){ mime=c; break; } }
+    REC.chunks=[];
+    REC.mr=new MediaRecorder(stream, mime?{mimeType:mime}:undefined);
+    REC.mr.ondataavailable=ev=>{ if(ev.data && ev.data.size) REC.chunks.push(ev.data); };
+    REC.mr.onstop=()=>finalizeRec();
+    REC.mr.start(1000);
+
+    el('recBtn').textContent='结束录制';
+    el('recDot').classList.add('on');
+    el('recDotTxt').textContent='REC';
+    REC.timer=setInterval(()=>{
+      el('recTime').textContent=fmt((performance.now()-REC.t0)/1000);
+    },250);
+
+    startASR();
+  }catch(err){
+    alert('打不开摄像头或麦克风：'+(err&&err.message?err.message:err)+
+      '\n\n检查系统里是否给了浏览器摄像头权限，并确认页面是 https。');
+    cleanupRec();
+  }
+}
+
+function sampleLoop(){
+  if(!REC.analyser) return;
+  const now=performance.now();
+  let dt=(now-REC.last)/1000; REC.last=now;
+  if(dt>0.25) dt=0.25;
+  REC.analyser.getFloatTimeDomainData(REC.buf);
+  let sum=0;
+  for(let i=0;i<REC.buf.length;i++){ const x=REC.buf[i]; sum+=x*x; }
+  const rms=Math.sqrt(sum/REC.buf.length);
+  const thr=0.012;
+  if(rms>thr){
+    REC.voiced+=dt; REC.silentRun=0;
+  }else{
+    REC.silent+=dt; REC.silentRun+=dt;
+    if(REC.silentRun>=0.65 && REC.silentRun-dt<0.65) REC.pauses++;
+    if(REC.silentRun>REC.maxSilent) REC.maxSilent=REC.silentRun;
+  }
+  REC.raf=requestAnimationFrame(sampleLoop);
+}
+
+function startASR(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  REC.asrText=''; REC.asr=null;
+  if(!SR) return;
+  try{
+    const r=new SR();
+    r.lang='zh-CN'; r.continuous=true; r.interimResults=true;
+    r.onresult=ev=>{
+      let s='';
+      for(let i=0;i<ev.results.length;i++) s+=ev.results[i][0].transcript;
+      REC.asrText=s;
+    };
+    r.onerror=()=>{};
+    r.start();
+    REC.asr=r;
+  }catch(e){ REC.asr=null; }
+}
+
+function recStop(){
+  if(!REC.mr || REC.mr.state!=='recording') return;
+  REC.duration=(performance.now()-REC.t0)/1000;
+  try{ REC.mr.stop(); }catch(e){}
+  clearInterval(REC.timer); REC.timer=null;
+  if(REC.asr){ try{ REC.asr.stop(); }catch(e){} }
+  if(REC.raf){ cancelAnimationFrame(REC.raf); REC.raf=null; }
+  el('recBtn').textContent='处理中…';
+  el('recDot').classList.remove('on');
+}
+
+function cleanupRec(){
+  if(REC.stream) REC.stream.getTracks().forEach(t=>t.stop());
+  REC.stream=null;
+  if(REC.ac){ try{ REC.ac.close(); }catch(e){} REC.ac=null; }
+  REC.analyser=null;
+  if(REC.raf){ cancelAnimationFrame(REC.raf); REC.raf=null; }
+  clearInterval(REC.timer); REC.timer=null;
+}
+
+function finalizeRec(){
+  const blob=new Blob(REC.chunks,{type:(REC.chunks[0]&&REC.chunks[0].type)||'video/webm'});
+  if(REC.url) URL.revokeObjectURL(REC.url);
+  REC.url=URL.createObjectURL(blob);
+  const v=el('drillVideo');
+  v.srcObject=null;
+  v.src=REC.url;
+  v.muted=false;
+  v.controls=true;
+  v.play().catch(()=>{});
+  el('dlBtn').disabled=false;
+  cleanupRec();
+  el('recBtn').textContent='重新录制';
+  analyzeTake();
+}
+
+function recDownload(){
+  if(!REC.url){ return; }
+  const a=document.createElement('a');
+  a.href=REC.url;
+  a.download='练功房-'+(new Date().toISOString().slice(0,16).replace(/[:T]/g,''))+'.webm';
+  a.click();
+}
+
+function drillReset(){
+  ttsStop(false);
+  cleanupRec();
+  REC.mr=null; REC.chunks=[]; REC.duration=0; REC.asrText=''; REC.url=null;
+  const v=el('drillVideo');
+  v.removeAttribute('src'); v.srcObject=null; v.controls=false; v.load();
+  el('drillPh').style.display='block';
+  el('dlBtn').disabled=true;
+  el('recTime').textContent='00:00';
+  el('recBtn').textContent='开始录制';
+  el('scoreNum').innerHTML='--<small> / 100</small>';
+  el('scoreNum').className='score-num';
+  el('scoreLv').className='score-lv';
+  el('scoreLv').textContent='还没录';
+  ['Speed','Voice','Pause','Fill','Cover'].forEach(k=>{
+    el('m'+k).textContent='—';
+    el('b'+k).style.width='0';
+    el('b'+k).className='';
+  });
+  el('drillTips').innerHTML='<li>录一段，这里会给出分项分数和改法。</li>';
+  el('drillTranscript').textContent='';
+}
+
+function setMetric(k,txt,score,note){
+  el('m'+k).textContent=txt+(note?'　'+note:'');
+  const b=el('b'+k);
+  b.style.width=Math.max(2,Math.min(100,score))+'%';
+  b.className=score<60?'bad':(score<80?'mid':'');
+}
+
+function coverRate(asr){
+  if(!STATE.script) return null;
+  const anchors=[];
+  STATE.script.forEach(b=>{
+    b.lines.forEach(l=>{
+      String(l).replace(/[（(][^）)]*[）)]/g,'').split(/[。！？；…，,]/).forEach(x=>{
+        const t=x.replace(/[^\u4e00-\u9fa5A-Za-z0-9]/g,'');
+        if(t.length>=6) anchors.push(t.slice(0,6));
+      });
+    });
+  });
+  if(!anchors.length) return null;
+  let hit=0;
+  anchors.forEach(a=>{ if(asr.indexOf(a)>=0) hit++; });
+  return hit/anchors.length;
+}
+
+function analyzeTake(){
+  const dur=REC.duration||0;
+  if(dur<1){
+    el('drillTips').innerHTML='<li>录得太短（不到 1 秒），没东西可算。再录一段。</li>';
+    el('recBtn').textContent='重新录制';
+    return;
+  }
+  const total=REC.voiced+REC.silent;
+  const voiceRatio=total>0?REC.voiced/total:0;
+  const asr=String(REC.asrText||'').replace(/\s/g,'');
+  const hasASR=asr.length>=8;
+
+  /* 语速 */
+  let cps, speedNote;
+  if(hasASR){
+    cps=asr.length/dur*60;
+    speedNote='识别到 '+asr.length+' 字';
+  }else{
+    cps=(REC.voiced*3.6)/dur*60;
+    speedNote='识别不可用，按发声时长估';
+  }
+  let sSpeed;
+  if(cps>=200 && cps<=250) sSpeed=100;
+  else if(cps>250) sSpeed=Math.max(0,100-(cps-250)*1.15);
+  else sSpeed=Math.max(0,100-(200-cps)*1.1);
+
+  /* 发声占比 */
+  let sVoice;
+  if(voiceRatio>=0.60 && voiceRatio<=0.88) sVoice=100;
+  else if(voiceRatio<0.60) sVoice=Math.max(0,voiceRatio/0.60*100);
+  else sVoice=Math.max(0,100-(voiceRatio-0.88)*320);
+
+  /* 长停顿（>0.65s）按每分钟次数 */
+  const ppm=dur>0?REC.pauses/(dur/60):0;
+  const sPause=Math.max(0,100-ppm*20);
+
+  /* 口头禅 */
+  let sFill=null, fillNote='', fills=0;
+  if(hasASR){
+    fills=(asr.match(/嗯|呃|啊|这个|那个|然后|就是/g)||[]).length;
+    const fpm=fills/(dur/60);
+    sFill=Math.max(0,100-fpm*15);
+    fillNote=fpm.toFixed(1)+' 次/分';
+  }
+
+  /* 话术覆盖：识别本身有错字，只做参考，不计入总分 */
+  let cover=null;
+  if(hasASR) cover=coverRate(asr);
+
+  /* 加权（自动按可用项归一分母） */
+  const parts=[{s:sSpeed,w:35},{s:sVoice,w:30},{s:sPause,w:20}];
+  if(sFill!=null) parts.push({s:sFill,w:15});
+  const wsum=parts.reduce((a,p)=>a+p.w,0);
+  const score=parts.reduce((a,p)=>a+p.s*p.w,0)/wsum;
+
+  const sn=el('scoreNum');
+  sn.innerHTML=Math.round(score)+'<small> / 100</small>';
+  sn.className='score-num'+(score<70?' bad':(score<85?' mid':''));
+  const lv=el('scoreLv');
+  let lvText, lvCls;
+  if(score>=85){ lvText='稳了，可以直接上播'; lvCls='score-lv'; }
+  else if(score>=70){ lvText='能用，有一两处要改'; lvCls='score-lv mid'; }
+  else if(score>=55){ lvText='问题明显，再练一遍'; lvCls='score-lv mid'; }
+  else { lvText='先别上，节奏没立住'; lvCls='score-lv bad'; }
+  lv.className=lvCls; lv.textContent=lvText;
+
+  setMetric('Speed',cps.toFixed(0)+' 字/分',sSpeed,speedNote);
+  setMetric('Voice',(voiceRatio*100).toFixed(0)+'%',sVoice,'目标 60–88%');
+  setMetric('Pause',REC.pauses+' 次　最长 '+REC.maxSilent.toFixed(1)+'s',sPause,'每分钟 '+ppm.toFixed(1)+' 次');
+  setMetric('Fill',hasASR?fills+' 次':(REC.asrText?'识别太少':'未测'),sFill==null?0:sFill,fillNote||(hasASR?'':'本机语音识别不可用'));
+  setMetric('Cover',cover==null?'未测':Math.round(cover*100)+'%',cover==null?0:cover*100,cover==null?'需语音识别':'仅参考 · 不计分');
+
+  /* 建议 */
+  const tips=[];
+  if(cps>280) tips.push('语速偏快：一句里塞太多字，观众跟不上。把长句拆成两句，句尾停半拍。');
+  else if(cps<150) tips.push('语速偏慢或念得断：如果不是刻意慢直播，先把句子读顺，别一个字一个字蹦。');
+  else tips.push('语速在带货的合理区间，保持住，别越讲越快。');
+  if(voiceRatio<0.5) tips.push('发声占比偏低：停顿和空白太多。先把整段串下来，再回来补停顿。');
+  else if(voiceRatio>0.93) tips.push('几乎没换气：一口气顶着说完，听感会紧。每讲完一层意思，主动停半拍。');
+  if(REC.maxSilent>=2.5) tips.push('出现过 '+REC.maxSilent.toFixed(1)+' 秒的长空白，直播间里这就是掉人点。卡住时用一句过渡话接住。');
+  if(sFill!=null && sFill<70) tips.push('口头禅偏多（嗯/这个/然后）。把「然后」换成「接下来」，把「嗯」换成停顿。');
+  if(cover!=null && cover<0.6) tips.push('和稿子对不上的地方不少。先照着念两遍，再脱稿，别一上来就自由发挥。');
+  if(!hasASR) tips.push('这次没拿到语音识别结果，口头禅和覆盖率没测——这两项不是 0 分，是没测。');
+  el('drillTips').innerHTML=tips.map(t=>'<li>'+esc(t)+'</li>').join('');
+
+  el('drillTranscript').textContent=hasASR
+    ? '识别到的内容（可能有错字，仅供参考）：'+asr.slice(0,600)
+    : '本机语音识别不可用（国内多数浏览器不支持或需要联网），所以只出了节奏类指标。';
+}
+
+/* =========================================================
+   渲染：口播稿 / 合规 / 自检 / 品类卡
+   ========================================================= */
 function renderScript(){
   const m=STATE.meta, s=STATE.script;
   let h='<div class="card-note"><b>'+esc(m.name)+'</b>　'+
