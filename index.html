@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鹦鹉话术生成</title>
+<style>
+:root{
+  --ink:#1a1a1a; --ink2:#4b5563; --ink3:#6b7280;
+  --green:#1f5c4a; --green-l:#e8f2ee; --green-b:#9dbfae;
+  --line:#dde5e1; --bg:#ffffff; --card:#f7f9f8;
+  --warn:#a03a2c; --warn-l:#fdf0ee;
+  --amber:#8a6100; --amber-l:#fdf6e8;
+  --blue:#1f4e79; --blue-l:#eef4fa;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--bg); line-height:1.7; font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:20px}
+header{border-bottom:2px solid var(--green);padding-bottom:14px;margin-bottom:14px}
+.hdrow{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+header h1{font-size:20px;color:var(--green);letter-spacing:.5px}
+header .sub{font-size:12.5px;color:var(--ink3);margin-top:4px}
+.brandbar{background:var(--green-l);border:1px solid var(--green-b);border-radius:6px;
+  padding:6px 12px;font-size:12px;color:var(--green);font-weight:700;white-space:nowrap}
+.brandbar small{display:block;font-weight:500;color:var(--ink3);font-size:10.5px}
+
+.topbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:8px;
+  padding:10px 12px;margin-bottom:18px}
+.topbar .kitinfo{font-size:12px;color:var(--ink3);margin-left:auto}
+.topbar .kitinfo b{color:var(--green)}
+
+.layout{display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+@media(max-width:960px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px}
+.panel.sticky{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto}
+@media(max-width:960px){.panel.sticky{position:static;max-height:none}}
+h2.sec{font-size:13px;color:var(--green);font-weight:700;margin:18px 0 8px;
+  padding-bottom:5px;border-bottom:1px solid var(--line);letter-spacing:.5px;
+  display:flex;justify-content:space-between;align-items:center}
+h2.sec:first-child{margin-top:0}
+h2.sec .mini{font-size:11px;font-weight:600;color:var(--green);cursor:pointer;
+  border:1px solid var(--green-b);border-radius:4px;padding:1px 7px;background:#fff}
+label{display:block;font-size:12px;color:var(--ink2);margin-bottom:4px;font-weight:600}
+select,input,textarea{
+  width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:5px;
+  font-size:13px;font-family:inherit;background:#fff;color:var(--ink);margin-bottom:10px
+}
+select:focus,input:focus,textarea:focus{outline:none;border-color:var(--green)}
+textarea{resize:vertical;min-height:60px;line-height:1.6}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:11px;color:var(--ink3);margin:-6px 0 10px;line-height:1.5}
+button{
+  font-family:inherit;font-size:13px;padding:9px 14px;border-radius:5px;
+  border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer;font-weight:600
+}
+button:hover{opacity:.88}
+button.ghost{background:#fff;color:var(--green)}
+button.sm{padding:5px 10px;font-size:12px}
+button.mini{padding:2px 8px;font-size:11px;border-radius:4px}
+button.warn{background:#fff;color:var(--warn);border-color:#e2b7ae}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:8px 13px;font-size:13px;cursor:pointer;border-bottom:2px solid transparent;
+  color:var(--ink3);font-weight:600;background:none;border-radius:0}
+.tab:hover{opacity:1}
+.tab.on{color:var(--green);border-bottom-color:var(--green)}
+.tab .badge{display:inline-block;min-width:16px;padding:0 4px;margin-left:5px;
+  background:var(--warn);color:#fff;border-radius:8px;font-size:11px;line-height:16px;text-align:center}
+.tab .badge.zero{background:var(--green)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.seg button{padding:6px 10px;font-size:12px;background:#fff;color:var(--ink2);
+  border:1px solid var(--line);font-weight:500}
+.seg button.on{background:var(--green-l);color:var(--green);border-color:var(--green-b);font-weight:700}
+.empty{text-align:center;color:var(--ink3);padding:60px 20px;font-size:13px}
+.beat{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;overflow:hidden;background:#fff}
+.beat-h{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:9px 14px;background:var(--green-l);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.beat-h .t{font-size:13px;font-weight:700;color:var(--green)}
+.beat-h .m{font-size:11.5px;color:var(--ink2)}
+.beat-b{padding:12px 14px}
+.line{font-family:"Kaiti SC","STKaiti",KaiTi,"Songti SC",serif;font-size:15.5px;
+  line-height:2.0;padding:8px 0;border-bottom:1px dashed #eef2f0}
+.line:last-child{border-bottom:none}
+.cue{background:#f4f7f6;border-left:3px solid var(--green-b);padding:6px 10px;
+  font-size:12px;color:var(--ink2);margin:7px 0;font-family:inherit;line-height:1.6}
+.kw{font-size:11.5px;color:var(--ink3);background:#fafcfb;border:1px solid var(--line);
+  padding:5px 9px;border-radius:4px;margin-top:8px;font-family:inherit}
+.kw b{color:var(--green);font-weight:600}
+.risk{border-left:3px solid var(--warn);background:var(--warn-l);padding:9px 12px;margin:8px 0;border-radius:0 5px 5px 0}
+.risk .h{font-size:12px;font-weight:700;color:var(--warn);margin-bottom:3px}
+.risk .o{font-size:12.5px;color:var(--ink);margin-bottom:4px}
+.risk .o em{font-style:normal;background:#fbd9d2;padding:0 3px;border-radius:2px;font-weight:700}
+.risk .f{font-size:12.5px;color:var(--green)}
+.risk .f b{background:var(--green-l);padding:0 3px;border-radius:2px}
+.risk.lv2{border-left-color:var(--amber);background:var(--amber-l)}
+.risk.lv2 .h{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--green-l);color:var(--green);font-weight:700;font-size:12px}
+.ok{color:var(--green);font-weight:700}
+.bad{color:var(--warn);font-weight:700}
+.mid{color:var(--amber);font-weight:700}
+.callout{background:var(--amber-l);border:1px solid #e6d3a8;border-radius:6px;
+  padding:11px 13px;font-size:12.5px;color:var(--amber);margin:12px 0;line-height:1.7}
+.callout b{color:#6d4c00}
+.callout.blue{background:var(--blue-l);border-color:#c5d8ea;color:var(--blue)}
+.callout.blue b{color:#123a5c}
+.card-note{background:var(--green-l);border-radius:6px;padding:11px 13px;
+  font-size:12.5px;color:var(--ink2);margin-bottom:14px;line-height:1.8}
+.card-note b{color:var(--green)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;
+  background:var(--green-l);color:var(--green);margin-left:6px;font-weight:600}
+.tag.g{background:#eef1f0;color:var(--ink3)}
+.tag.b{background:var(--blue-l);color:var(--blue)}
+.selfcheck td:first-child{width:50%}
+footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);
+  font-size:11.5px;color:var(--ink3);line-height:1.8}
+
+/* 库管理 */
+.libsec{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+.libsec h3{font-size:13px;color:var(--green);margin-bottom:10px}
+.liblist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.libitem{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  border:1px solid var(--line);border-radius:5px;padding:7px 10px;background:var(--card);font-size:12.5px}
+.libitem .nm{font-weight:600;color:var(--ink)}
+.libitem .meta{color:var(--ink3);font-size:11px}
+.libitem .ops{display:flex;gap:5px;flex-shrink:0}
+.editor{border:1px solid var(--green-b);border-radius:6px;padding:12px;background:#fff;margin-top:10px}
+.editor .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.editor .grid{grid-template-columns:1fr}}
+.editor label{margin-bottom:3px}
+.editor textarea{min-height:54px;margin-bottom:8px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+.kitdrop{border:2px dashed var(--green-b);border-radius:8px;padding:22px;text-align:center;
+  color:var(--ink3);font-size:12.5px;cursor:pointer;background:var(--card)}
+.kitdrop:hover{background:var(--green-l)}
+.kitdrop b{color:var(--green)}
+.pill{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:9px;
+  background:var(--blue-l);color:var(--blue);font-weight:600;margin-left:4px}
+
+@media print{
+  .panel.sticky,.tabs,.btnrow,header .sub,footer,.topbar{display:none}
+  .layout{grid-template-columns:1fr}
+  body{font-size:12px}
+  .beat{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="hdrow">
+    <div>
+      <h1>鹦鹉话术生成</h1>
+      <div class="sub">直播话术生成中台 · 品类决定什么算证据，人群决定讲哪几条 · 八段骨架 · 逐句合规过闸</div>
+    </div>
+    <div class="brandbar" id="brandbar">通用版<small>内置品类 · 全行业可用</small></div>
+  </div>
+</header>
+
+<div class="topbar">
+  <button class="ghost sm" onclick="kitImportClick()">导入品牌包 / 库</button>
+  <button class="ghost sm" onclick="exportKit()">导出品牌包</button>
+  <button class="ghost sm" onclick="exportLibOnly()">仅导出我的库</button>
+  <button class="warn sm" onclick="resetDB()">重置为默认</button>
+  <input type="file" id="kitfile" accept=".json,application/json" style="display:none" onchange="kitImportFile(event)">
+  <span class="kitinfo" id="kitinfo"></span>
+</div>
+
+<div class="layout">
+
+  <div class="panel sticky">
+    <h2 class="sec">一、定品类（决定证据池）</h2>
+    <label>品类</label>
+    <select id="cat"></select>
+    <div class="card-note" id="catnote"></div>
+
+    <h2 class="sec">二、选品（可选，从选品库带入）</h2>
+    <label>选品库</label>
+    <select id="sku"><option value="">— 手动填写 —</option></select>
+    <div class="hint">选一个已建好的产品，会自动带入品类、卖点和凭据。没有就先在「库管理」里建。</div>
+
+    <h2 class="sec">三、产品与卖点</h2>
+    <label>产品名 / 款名</label>
+    <input id="pname" placeholder="例：轻透防晒乳">
+    <label>核心卖点（一行一条，最多 6 条）</label>
+    <textarea id="points" placeholder="第一行是招牌卖点，保底排第一&#10;可写成「维度:内容」让排序更准，例：&#10;成分:不含酒精&#10;肤感:推开不黏腻"></textarea>
+    <label>可出示的凭据（检测报告 / 证书 / 专利号等，没有就留空）</label>
+    <textarea id="proofs" placeholder="例：&#10;第三方检测报告&#10;专利证书 ZL2023xxxx"></textarea>
+    <div class="hint">没填凭据的卖点，生成时会被标为「须核原始资料」，不会自动编造出处。</div>
+
+    <h2 class="sec">四、人群与时长</h2>
+    <label>主打人群</label>
+    <select id="crowd"></select>
+    <label>时长档</label>
+    <select id="dur"></select>
+    <label>主播调性</label>
+    <select id="tone"></select>
+    <label>主播人设（可选，四段经验背书）</label>
+    <select id="persona"></select>
+
+    <div class="btnrow">
+      <button onclick="generate()">生成口播稿</button>
+      <button class="ghost" onclick="clearAll()">清空</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tabs">
+      <div class="tab on" id="tab-script" onclick="switchTab('script')">口播稿</div>
+      <div class="tab" id="tab-risk" onclick="switchTab('risk')">合规体检 <span class="badge zero" id="risk-badge">0</span></div>
+      <div class="tab" id="tab-check" onclick="switchTab('check')">交稿自检</div>
+      <div class="tab" id="tab-cat" onclick="switchTab('cat')">品类卡</div>
+      <div class="tab" id="tab-lib" onclick="switchTab('lib')">库管理</div>
+    </div>
+
+    <div id="view-script"><div class="empty">左侧填好卖点，点「生成口播稿」。<br>品类会决定证据池与合规红线，人群会决定卖点排序。</div></div>
+    <div id="view-risk" style="display:none"></div>
+    <div id="view-check" style="display:none"></div>
+    <div id="view-cat" style="display:none"></div>
+    <div id="view-lib" style="display:none"></div>
+
+    <div id="actions" style="display:none" class="btnrow">
+      <button class="ghost sm" onclick="copyAll()">复制全部</button>
+      <button class="ghost sm" onclick="downloadMd()">下载 .md</button>
+      <button class="ghost sm" onclick="window.print()">打印</button>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  合规口径：本工具只做「把可预见的风险标出来并给替代写法」，不承诺不违规。最终判定权在平台与监管，
+  判不定的条目已显式标为「须核原始资料」，判断权归人。<br>
+  参数与数据以原始资料为准，不推演、不跨型号套用；价格与福利一律留白，不进口播。<br>
+  数据存储：你的库保存在本机浏览器本地（localStorage），不上传、不联网。换设备请用「导出品牌包」迁移。
+</footer>
+</div>
+
+<script>
+/* =========================================================
+   直播话术生成中台 · 数据层 + 引擎
+   ---------------------------------------------------------
+   【结构】
+   BUILTIN  —— 内置默认数据（品类卡 / 人群 / 调性 / 时长 / 人设 / 合规规则 / 金句）
+   DB       —— 当前生效的数据库 = 内置默认 + 用户本地改动（localStorage）
+   KIT      —— 品牌包：可整体导入/导出，用于「品牌专属定制」交付
+   ---------------------------------------------------------
+   后续更新内容：改 BUILTIN 即可（带版本号），或导入新的品牌包
+   ========================================================= */
+
+const BUILTIN_VERSION = '1.4.0';
+
+const BUILTIN = {
+  brand: { name:'通用版', slogan:'内置品类 · 全行业可用', contact:'' },
+
+  /* ---------- 品类库 ---------- */
+  cats: {
+    beauty:{name:'美妆护肤',decision:'中（试错成本低，但会比对成分与肤质）',
+      evidence:['上脸实测','肤感描述（延展 / 吸收 / 不黏）','成分表','第三方检测报告','使用周期观察'],
+      demo:['上脸推开','吸收速度','防水测试','持妆观察'],
+      accounting:'按次 / 按毫升 / 按天',
+      pain:['上妆卡粉','换季起皮','熬夜后的脸','出门来不及','戴口罩蹭妆'],
+      order:['场景','肤感','成分','上脸实测','用法用量'],
+      risk:[['功效宣称','美白 / 祛斑 / 祛痘 / 抗老 / 修复屏障'],['医疗用语','抗炎 / 抗敏 / 医用 / 械字号'],['跨界背书','医用级 / 院线级'],['绝对安全','不过敏 / 零刺激 / 孕妇可用']],
+      nodemo:'成分与检测报告',note:'前后对比图易判夸大，慎用。演示后必须念免责。'},
+    food:{name:'食品生鲜',decision:'短（冲动 + 复购，比的是馋不馋、划不划算）',
+      evidence:['试吃反应','原料产地','配料表','生产日期与保质期','SC 许可与检测报告'],
+      demo:['开袋','试吃','质地展示','加热 / 冲泡'],
+      accounting:'按份 / 按天 / 囤货装折算',
+      pain:['早上赶时间','加班夜宵','孩子放学','追剧嘴馋','家里来客'],
+      order:['场景','试吃','原料工艺','规格与囤货'],
+      risk:[['保健功效','降三高 / 养胃 / 助眠 / 提高免疫力'],['绝对化','0 添加 / 无添加'],['减肥瘦身','瘦身 / 燃脂 / 刮油'],['婴童宣称','婴幼儿配方 / 孕妇专用'],['产地虚标','特级 / 一级 / 新鲜（无依据）']],
+      nodemo:'配料表与检测报告',note:'产地、等级、新鲜度均须有依据，不得无据断言。'},
+    apparel:{name:'服饰鞋包',decision:'中（卡在版型与尺码）',
+      evidence:['上身效果','面料成分与克重','洗后测试','尺码表与选码建议'],
+      demo:['上身','拉伸回弹','垂感','走线与五金细节'],
+      accounting:'单次穿着成本 / 可搭配件数',
+      pain:['通勤','约会','带娃','换季没得穿','重要场合'],
+      order:['版型','面料','上身','尺码指导','搭配'],
+      risk:[['材质断言','100% 真丝 / 纯羊毛（须有检测）'],['绝对承诺','不起球 / 不变形 / 不褪色'],['侵权风险','正品 / 专柜同款 / 原单'],['身材焦虑','瘦十斤 / 显瘦到不像话']],
+      nodemo:'面料检测与尺码表',note:'身材焦虑要克制，不写效果承诺式夸张。'},
+    home:{name:'家居家纺',decision:'中长（卡在尺寸、安装、搭不搭）',
+      evidence:['尺寸实测','材质检测报告','承重与耐用测试','安装与售后政策'],
+      demo:['铺陈','承重','收纳演示','新旧对比'],
+      accounting:'按年摊 / 按件数 / 省下的更换成本',
+      pain:['小户型','出租屋','有娃家庭','换季收纳','老人房'],
+      order:['场景','尺寸适配','材质','安装与售后'],
+      risk:[['环保断言','零甲醛 / 环保（须检测报告）'],['功能宣称','抗菌 / 防螨（须有依据）'],['夸大','尺寸与容量夸大']],
+      nodemo:'检测报告与尺寸实测',note:'售后政策属于稳定口径，可保留但同句须挂来源。'},
+    appliance:{name:'3C 家电',decision:'长（参数比对 + 售后决策，怕买错用五年）',
+      evidence:['官方参数（须有出处）','能效等级','实测数据','保修年限与网点'],
+      demo:['运行演示','噪音对比','对照实验'],
+      accounting:'按年摊 / 电费或耗材节省 / 以旧换新',
+      pain:['买错要用五年','修一次多少钱','跟家里对不对得上','老人会不会用'],
+      order:['决策依据','参数对比','实测','售后保障'],
+      risk:[['参数无出处','自行推演 / 跨型号套用'],['极限词','最 / 第一 / 唯一'],['虚标','能效与续航虚标 / 容量夸大'],['贬低竞品','对比拉踩'],['无据承诺','安装与保修承诺无据']],
+      nodemo:'官方参数与检测报告',note:'有金字塔层级的卖点，锁定优先于人群排序。'},
+    jewelry:{name:'珠宝配饰',decision:'长（核心是信任，卡在是不是真的）',
+      evidence:['鉴定证书','材质与成色','工艺说明','售后（清洗 / 改圈 / 回购政策）'],
+      demo:['上手效果','光泽展示','工艺细节','证书展示'],
+      accounting:'按年佩戴 / 按场合 / 工艺费拆解',
+      pain:['场合与送礼','真假顾虑','跟衣服搭不搭','能不能传下去'],
+      order:['材质与证书','工艺','上手效果','售后保障'],
+      risk:[['金融属性','保值 / 升值 / 投资 / 变现（平台强管控）'],['鉴定不符','口头结论与证书不一致'],['材质断言','天然（须有证书）'],['疗效宣称','磁疗 / 养生']],
+      nodemo:'鉴定证书',note:'保值升值是最高频违规点，一句都不要写。工艺费拆解是唯一的价格说法。'},
+    baby:{name:'母婴亲子',decision:'长（安全第一，决策谨慎）',
+      evidence:['安全认证与检测','材质成分','适用月龄与标准','品牌公开承诺'],
+      demo:['材质触摸','开合演示','承重演示','安全结构展示'],
+      accounting:'按月龄摊 / 成长阶段 / 替换成本',
+      pain:['孩子用着安不安全','月龄对不对得上','好不好清洗','能不能用久一点'],
+      order:['安全与认证','材质','适用月龄','使用场景','售后'],
+      risk:[['绝对安全','绝对安全 / 无毒 / 100% 安全'],['功效宣称','益智 / 长高 / 开发智力'],['医疗宣称','医用 / 治疗'],['焦虑营销','不用就落后']],
+      nodemo:'安全认证与检测报告',note:'母婴监管最严，拿不准一律按最严一档走。'},
+    other:{name:'其他 / 新品类',decision:'未定（按四问兜底）',
+      evidence:['品牌公开承诺','第三方证明','可核凭据'],
+      demo:['（答不上即视为不可演示品类）'],
+      accounting:'高频按次 / 低频按年',
+      pain:['买错的代价','多久用一次'],
+      order:['场景','凭据','适配','售后'],
+      risk:[['无据断言','任何超出凭据的说法'],['极限词','最 / 第一 / 唯一'],['无出处数据','数字须有凭证']],
+      nodemo:'可核凭据',note:'未建卡品类走保守默认：证据只上有凭据的，承诺只说品牌公开承诺里有的，演示只写当场真能做到的。'}
+  },
+
+  /* ---------- 人群库 ---------- */
+  crowds: {
+    z:{name:'Z 世代',kw:['颜值','个性','新鲜','社交','打卡','好玩','性价比']},
+    白领:{name:'新锐白领',kw:['效率','通勤','品质','时间','自我提升','体面']},
+    mama:{name:'精致妈妈',kw:['安全','成分','孩子','家庭','放心','健康','温和']},
+    bluecollar:{name:'都市蓝领',kw:['实用','耐用','价格','实在','省事','划算']},
+    towny:{name:'小镇青年',kw:['划算','潮流','面子','娱乐','实惠','好看']},
+    mid:{name:'都市中产',kw:['品质','设计','格调','长期','服务','审美']},
+    silver:{name:'银发族',kw:['健康','简单','省心','实惠','耐用','好操作']},
+    towmid:{name:'小镇中老年',kw:['实用','实惠','耐用','家人','省心']}
+  },
+
+  /* ---------- 调性库 ---------- */
+  tones: {
+    wen:{name:'文化叙事型',style:'慢起、有画面、价值先行'},
+    ran:{name:'高能秒杀型',style:'短句密集、节奏快、利益前置'},
+    li:{name:'理性严选型',style:'参数与对比、给判断依据'},
+    man:{name:'慢直播分享型',style:'生活场景、低压迫感'},
+    lin:{name:'邻家种草型',style:'第一人称体验、亲近称呼'}
+  },
+
+  /* ---------- 时长档 ---------- */
+  durs: {
+    d10:{name:'10 分钟（完整版）',target:2200,min:2000,max:2400,speed:'200–240 字/分',sell:4,demo:2,gold:2,link:1,reflow:1,inter:2,end:3},
+    d8:{name:'8 分钟（常规主推）',target:1750,min:1600,max:1900,speed:'200–235 字/分',sell:3,demo:1,gold:1,link:1,reflow:1,inter:1,end:2},
+    d5:{name:'5 分钟（次推款）',target:875,min:750,max:1000,speed:'155–215 字/分',sell:1,demo:0,gold:1,link:0,reflow:0,inter:1,end:2},
+    d3:{name:'3 分钟（插播档）',target:600,min:550,max:650,speed:'200–250 字/分',sell:1,demo:0,gold:1,link:0,reflow:0,inter:0,end:1}
+  },
+
+  /* ---------- 人设库 ---------- */
+  personas: {
+    none:{name:'不设人设（通用）'},
+    buyer:{name:'资深选品师',self:'我做选品这些年，看的东西比卖的多。',
+      lens:'我看这类东西，只看一件事：它是不是按真实使用场景做的。',
+      proof:'这套说法不是听来的，是我在选品会上一条条比对出来的。',
+      calc:'我算这笔账用一把尺子：摊到每一次用，到底贵不贵。',
+      trust:'按我的经历，我敢说的一句是：挑对了，后面省的都是事。'},
+    ex:{name:'前从业者',self:'我以前就在这一行里做，知道里面哪些是真的。',
+      lens:'我看这类东西，只看一件事：参数和使用体验对不对得上。',
+      proof:'这套说法是我自己上手做过、看过流程才敢讲的。',
+      calc:'我算这笔账用一把尺子：用多久，才谈得上值不值。',
+      trust:'按我的经历，我敢说的一句是：好不好用，用过三个月就知道。'},
+    lab:{name:'实验室派',self:'我习惯看数据说话，不看感觉。',
+      lens:'我看这类东西，只看一件事：有没有可核的凭据。',
+      proof:'这套说法是从检测报告和实测数据里出来的。',
+      calc:'我算这笔账用一把尺子：按单位成本摊开算。',
+      trust:'按我的经历，我敢说的一句是：数字会说话，不以我的感觉为准。'},
+    mom:{name:'宝妈实测派',self:'我自己家里就用这个，孩子也用。',
+      lens:'我看这类东西，只看一件事：家里人用着放不放心。',
+      proof:'这套说法是我自己在家用了好一阵子试出来的。',
+      calc:'我算这笔账用一把尺子：一个月下来要花多少。',
+      trust:'按我的经历，我敢说的一句是：自己家不用的，我不推荐。'},
+    ration:{name:'理性参数党',self:'我不讲感觉，我把判断依据摆给你。',
+      lens:'我看这类东西，只看一件事：核心参数在同级里站不站得住。',
+      proof:'这套说法来自官方标注和可核的第三方数据。',
+      calc:'我算这笔账用一把尺子：按使用年限摊到每一年。',
+      trust:'按我的经历，我敢说的一句是：选哪款，取决于你的使用场景。'}
+  },
+
+  /* ---------- 合规规则 ---------- */
+  rules: [
+    ['极限词与绝对化',3,['最好','最低','最全','最强','最便宜','最好用','第一品牌','销量第一','全网第一','唯一','百分之百','100%','永不','永远','权威认证','国家推荐','终身质保','终身包修','假一罚三','假一赔十','全网最低','史低','绝对'],'改为「更好 / 更低 / 很全 / 为数不多 / 位居前列」，或带条件表述'],
+    ['功效与医疗宣称',3,['根治','治愈','治疗','预防','祛病','消炎','杀菌','抗炎','抗敏','医用','械字号','药效','疗效','美白','祛斑','祛痘','抗老','修复屏障','提高免疫力','降三高','养胃','助眠'],'化妆品与食品不得跨界使用医疗用语，改为个人使用感受并注明因人而异'],
+    ['绝对安全承诺',3,['不过敏','零刺激','孕妇可用','绝对安全','100%安全','无毒','无任何副作用'],'删除绝对化安全承诺，改为「具体感受因人而异，报告我放上屏」'],
+    ['诱导互动',2,['点赞到','不关注不能','加粉丝团送','扣个1','扣 1','点个关注','手慢无','仅剩最后','快来试试','巨划算','便宜的离谱'],'改成服务型召唤：扣「尺寸」发你尺寸表，交换的是信息不是福利'],
+    ['站外引流',3,['加微信','微信号','加群','私聊我','站外','加我微信','联系方式'],'整句删除。沟通一律留在平台站内完成'],
+    ['价格与福利进口播',2,['原价','特价','亏本','成本价','补贴价','最低价','到手价'],'价格与福利一律留白，改「照屏幕念当日实时价」'],
+    ['金融属性宣称',3,['保值','升值','投资','变现','回购','增值'],'珠宝等品类严禁金融属性宣称，改讲工艺与佩戴场景'],
+    ['无据断言',2,['0添加','无添加','零甲醛','抗菌','防螨','正品','专柜同款','原单','特级','最新鲜'],'须有检测报告或证书支撑，否则删除'],
+    ['年限凭空断言',2,['用三年','用五年','用八年','十年不坏','一辈子'],'区分「算账摊销」与「寿命断言」；质保年限须同句挂来源'],
+    ['品牌零负面字眼',2,['死','后悔','坑','踩坑','将就','忍','委屈','麻烦','烦','伤','坏','臭','虫','赌','骗','随便','毛病','闲置','返工','事故','危险','智商税','掉链子','丑话','破坏','靠吼'],'按改写套路换成中性表述，例如「踩坑」改「有经验」、「将就」改「在意」']
+  ],
+  whitelist: ['第一时间','第一杯','第一人称','第一周','第一口','第一年','开到最大','收到最小','最大静压','最高','最低气温','最难熬','最难洗','第一印象','第一反应','第一道','好操作','防倒灌',
+    '死皮','虫草','忍不住','不将就','除菌','抑菌（有报告支撑时）'],
+
+  /* ---------- 金句库 ---------- */
+  gold: {
+    common:['看得见的差别，不用我多说','买得明白，用得长久','挑对了，后面省的都是事','适合自己的，才叫划算'],
+    beauty:['上脸就知道，不用听我说','好肤感，一抹就明白','护肤这一步，省不掉'],
+    food:['这一口，是真材实料','馋了就吃，别委屈自己','囤得住的，才叫划算'],
+    apparel:['穿对了，人就精神了','版型对，怎么搭都不出错','一件能穿三季，才叫值'],
+    home:['家里顺了，日子就顺了','尺寸对了，空间就出来了','用得久，才谈得上省'],
+    appliance:['参数会说话，不以感觉为准','买之前想清楚，用五年不后悔','决定用多久的，是它跟家对不对得上'],
+    jewelry:['戴得出去，才叫合适','工艺在细节里，一眼看得出','一件能传下去的东西'],
+    baby:['孩子用的东西，先看凭据','安全这件事，不靠感觉','月龄对得上，才叫合适'],
+    other:['凭据摆出来，自己判断','用得上，才叫划算']
+  },
+
+  /* ---------- 选品库（品牌专属的 SKU 资料） ---------- */
+  skus: []
+};
+
+/* ============ 数据库：内置 + 本地 ============ */
+const LS_KEY = 'lss_db_v1';
+
+function deepClone(o){ return JSON.parse(JSON.stringify(o)) }
+
+function loadDB(){
+  let saved=null;
+  try{ const raw=localStorage.getItem(LS_KEY); if(raw) saved=JSON.parse(raw); }catch(e){}
+  const db = deepClone(BUILTIN);
+  if(saved && saved._type==='lss-db'){
+    // 合并：saved 里有的键覆盖 BUILTIN
+    Object.keys(saved).forEach(k=>{
+      if(k==='_type'||k==='_savedAt'||k==='_builtinVersion') return;
+      db[k]=saved[k];
+    });
+    db._restoredFromLocal=true;
+  }
+  return db;
+}
+
+let DB = loadDB();
+
+function saveDB(){
+  try{
+    const out=deepClone(DB);
+    out._type='lss-db'; out._savedAt=new Date().toISOString(); out._builtinVersion=BUILTIN_VERSION;
+    delete out._restoredFromLocal;
+    localStorage.setItem(LS_KEY, JSON.stringify(out));
+    return true;
+  }catch(e){ return false; }
+}
+
+/* ============ 引擎 ============ */
+
+let STATE = {script:null,risks:[],meta:null};
+
+function el(id){return document.getElementById(id)}
+
+function init(){
+  fill(el('cat'),DB.cats,'name');
+  fill(el('crowd'),DB.crowds,'name');
+  const d=el('dur'); d.innerHTML='';
+  Object.keys(DB.durs).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=DB.durs[k].name;d.appendChild(o)});
+  fill(el('tone'),DB.tones,'name');
+  fill(el('persona'),DB.personas,'name');
+  syncSkuSelect();
+  el('cat').onchange=renderCatNote;
+  el('crowd').onchange=renderCatNote;
+  el('sku').onchange=onSkuPick;
+  renderCatNote();
+  renderBrandbar();
+  renderKitInfo();
+}
+
+function fill(sel,obj,key){
+  sel.innerHTML='';
+  Object.keys(obj).forEach(k=>{
+    const o=document.createElement('option');
+    o.value=k;o.textContent=obj[k][key]||obj[k].name;sel.appendChild(o);
+  });
+}
+
+function renderBrandbar(){
+  const b=DB.brand||BUILTIN.brand;
+  el('brandbar').innerHTML=esc(b.name)+(b.slogan?'<small>'+esc(b.slogan)+'</small>':'<small>内置品类 · 全行业可用</small>');
+}
+
+function renderKitInfo(){
+  const nCat=Object.keys(DB.cats).length, nSku=(DB.skus||[]).length;
+  el('kitinfo').innerHTML='当前：<b>'+esc((DB.brand||{}).name||'通用版')+'</b> · 品类 '+nCat+' · 选品 '+nSku+
+    (DB._restoredFromLocal?'　<span class="pill">已载入本地库</span>':'');
+}
+
+function renderCatNote(){
+  const c=DB.cats[el('cat').value]||DB.cats[Object.keys(DB.cats)[0]];
+  const cr=DB.crowds[el('crowd').value]||DB.crowds[Object.keys(DB.crowds)[0]];
+  if(!c||!cr){el('catnote').innerHTML='';return}
+  el('catnote').innerHTML=
+    '<b>'+esc(c.name)+'</b>　决策链：'+esc(c.decision)+'<br>'+
+    '<b>算账口径</b>：'+esc(c.accounting)+'<br>'+
+    '<b>可演示</b>：'+(c.demo[0].indexOf('答不上')>=0?'本品类视为不可演示':esc(c.demo.join(' / ')))+'<br>'+
+    '<b>人群在意</b>：'+esc(cr.kw.join(' · '));
+}
+
+function onSkuPick(){
+  const id=el('sku').value;
+  if(!id) return;
+  const s=(DB.skus||[]).find(x=>x.id===id);
+  if(!s) return;
+  if(s.cat && DB.cats[s.cat]) el('cat').value=s.cat;
+  el('pname').value=s.name||'';
+  el('points').value=(s.points||[]).join('\n');
+  el('proofs').value=(s.proofs||[]).join('\n');
+  renderCatNote();
+}
+
+function syncSkuSelect(){
+  const sel=el('sku');
+  sel.innerHTML='<option value="">— 手动填写 —</option>';
+  (DB.skus||[]).forEach(s=>{
+    const o=document.createElement('option');
+    o.value=s.id;
+    const cname=(DB.cats[s.cat]||{}).name||'未定品类';
+    o.textContent=(s.brand?s.brand+' · ':'')+s.name+'（'+cname+'）';
+    sel.appendChild(o);
+  });
+}
+
+/* 卖点按人群关键词命中度排序，招牌保底第一 */
+function parsePoint(s,order){
+  const seps=[':','：'];
+  for(let n=0;n<seps.length;n++){
+    const i=s.indexOf(seps[n]);
+    if(i>0&&i<8){
+      const d=s.slice(0,i).trim(), c=s.slice(i+1).trim();
+      if(order.indexOf(d)>=0&&c) return {dim:d,text:c,raw:s};
+    }
+  }
+  return {dim:'',text:s,raw:s};
+}
+
+function rankPoints(points,kw,order){
+  const parsed=points.map(p=>parsePoint(p,order));
+  if(parsed.length<2) return parsed.map((o,i)=>({o,i,score:0}));
+  const scoreOf=(o)=>{
+    let di=order.indexOf(o.dim); if(di<0) di=order.length;
+    let cb=0;
+    kw.forEach((k,idx)=>{ if((o.dim+o.text).indexOf(k)>=0) cb+=(kw.length-idx)*0.1; });
+    return -di*10+cb;
+  };
+  const rest=parsed.slice(1).map((o,i)=>({o,i:i+1,score:scoreOf(o)}));
+  rest.sort((a,b)=>b.score-a.score||a.i-b.i);
+  return [{o:parsed[0],i:0,score:999}].concat(rest);
+}
+
+function dedupeRisks(rs){
+  const map={},out=[];
+  rs.forEach(r=>{
+    const k=r.cat+'|'+r.word;
+    if(map[k]){
+      if(map[k].seg.indexOf(r.seg)<0) map[k].seg+='、'+r.seg;
+      if(r.level>map[k].level) map[k].level=r.level;
+    }else{ const c={cat:r.cat,level:r.level,word:r.word,text:r.text,fix:r.fix,seg:r.seg}; map[k]=c; out.push(c); }
+  });
+  return out;
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function checkText(text,seg){
+  const out=[];
+  DB.rules.forEach(r=>{
+    const [cat,lv,words,fix]=r;
+    words.forEach(w=>{
+      let idx=text.indexOf(w);
+      while(idx>=0){
+        const ctx=text.slice(Math.max(0,idx-6),idx+w.length+6);
+        const white=DB.whitelist.some(x=>ctx.indexOf(x)>=0);
+        if(!white){
+          out.push({cat,level:lv,word:w,text:ctx.trim(),fix,seg});
+          break;
+        }
+        idx=text.indexOf(w,idx+1);
+      }
+    });
+  });
+  return out;
+}
+
+function pickGold(cat,n,used){
+  const pool=(DB.gold[cat]||[]).concat(DB.gold.common);
+  const res=[];
+  for(let i=0;i<pool.length&&res.length<n;i++){
+    if(used.indexOf(pool[i])<0){res.push(pool[i]);used.push(pool[i])}
+  }
+  return res;
+}
+
+function generate(){
+  const catKey=el('cat').value, cat=DB.cats[catKey]||DB.cats[Object.keys(DB.cats)[0]];
+  const cr=DB.crowds[el('crowd').value]||DB.crowds[Object.keys(DB.crowds)[0]];
+  const dur=DB.durs[el('dur').value]||DB.durs.d8;
+  const tone=DB.tones[el('tone').value]||DB.tones[Object.keys(DB.tones)[0]];
+  const per=DB.personas[el('persona').value]||DB.personas.none;
+  const name=el('pname').value.trim()||'本款产品';
+  const rawPts=el('points').value.split('\n').map(s=>s.trim()).filter(Boolean).slice(0,6);
+  const proofs=el('proofs').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!rawPts.length){alert('至少填一条核心卖点');return}
+
+  const ranked=rankPoints(rawPts,cr.kw,cat.order);
+  const used=[];
+  const beats=[];
+  const noDemo=cat.demo[0].indexOf('答不上')>=0;
+  const hasNum=ranked.some(r=>/\d/.test(r.o.text));
+  const isPer=per.name!=='不设人设（通用）';
+  const dens=({d10:5,d8:4,d5:2,d3:0})[el('dur').value];
+  const opt=(arr,n)=>arr.slice(0,n);
+
+  /* P1 开场钩子 */
+  const g1=pickGold(catKey,1,used);
+  const p1=[];
+  p1.push('今天这一款'+name+'，我只讲给'+cr.name+'里真用得上的人听。');
+  p1.push('如果你在意的是'+cr.kw.slice(0,2).join('和')+'，那这一场你可以听下去。');
+  p1.push('我把判断依据摆给你，买不买由你自己决定。');
+  opt([
+    '如果你只是路过看看，那我先把话说在前面：这一场讲得会比较细。',
+    '我做'+cat.name+'这些年，看过太多买错的例子，所以今天讲得慢一点。',
+    '听完你要是觉得对不上，划走就是，不用等我说完。',
+    '这一场的顺序是：'+cat.order.join('、')+'，一层一层讲清楚。',
+    '今天不讲福利，讲判断依据——价格照屏幕念，我不在这儿报数。'
+  ],dens).forEach(x=>p1.push(x));
+  if(g1.length) p1.push('　'+g1[0]);
+  beats.push({id:'P1',t:'开场钩子',task:'让人停下来，并劝退不对的人',lines:p1,
+    cue:dur.inter>0?'（服务型互动）想要'+cat.order[0]+'对照表的，扣「'+cat.order[0]+'」两个字，我发你。':'（本档不做服务型互动，直接进入痛点）',
+    kw:'品类：'+cat.name+'　人群：'+cr.name});
+
+  /* P2 痛点场景 */
+  const p2=[];
+  p2.push('先说一个场景：'+cat.pain[0]+'，你有没有遇到过。');
+  p2.push('这个时刻卡住的，往往不是你不讲究，是手边那件东西没对上。');
+  opt([
+    '再比如'+cat.pain[1]+'，这个时刻你大概也熟悉。',
+    '还有'+cat.pain[2]+'——这三件事看着不一样，卡住的地方其实是一处。',
+    '我见过很多人是到这一步才发现：挑的时候少看了一层。',
+    '这一层是很多人挑的时候没看的，我今天把它补上。',
+    isPer?per.self:'我做了这么多年内容，判断标准只有一条：用得上才算好。'
+  ],dens).forEach(x=>p2.push(x));
+  if(isPer&&dens===0) p2.push(per.self);
+  beats.push({id:'P2',t:'痛点场景',task:'让他在话里认出自己',lines:p2,
+    cue:'（镜头）不要切特写，让人先听进去。本段不报参数。',
+    kw:'痛点取本品类池：'+cat.pain.slice(0,3).join(' / ')});
+
+  /* P3 塑品分层 */
+  const p3=[];
+  const sell=ranked.slice(0,dur.sell);
+  sell.forEach((s,idx)=>{
+    const t=s.o.text, d=s.o.dim;
+    if(idx===0) p3.push(d?'先看'+d+'这一层：'+t+'。':'先看它是什么。'+t+'，这是它最该被先讲的一条。');
+    else p3.push(d?'再看'+d+'：'+t+'。':'再往下，'+t+'。');
+    if(dens>=1) p3.push('这一条体现在哪？'+cat.evidence[idx%cat.evidence.length]+'里能看出差别。');
+    if(dens>=2) p3.push('对你来说，它解决的是'+cat.pain[idx%cat.pain.length]+'这件事。');
+    if(dens>=4) p3.push('这一条先讲到这里，实证段我会把它拆开讲。');
+    if(dens>=5) p3.push('要是你只记一句，记这一条就够。');
+  });
+  if(dens>=3&&ranked.length>dur.sell) p3.push('剩下还有'+ranked[dur.sell].o.text+'，这一条我放在后面讲。');
+  if(dens>=4) p3.push('这几条你先记着，等一下实证段我一条条给你看，不空口说。');
+  if(isPer) p3.push(per.lens);
+  if(dur.reflow>0) p3.push('（回流钩子）刚划进来的，我是讲'+cat.name+'的，今天这一款是'+name+'。');
+  beats.push({id:'P3',t:'塑品分层',task:'自上而下讲清这是什么',lines:p3,
+    cue:'（镜头）首条与末条给镜头，中间不要每条都切。同一段句式不重复。',
+    kw:'主讲顺序：'+cat.order.join(' → ')+'　本档卖点条数：'+dur.sell});
+
+  /* P4 实证背书 */
+  const p4=[];
+  if(noDemo){
+    p4.push('这一款当场演示不了效果，我不编。能给你看的是凭据。');
+    p4.push('第一类，品牌公开承诺里的那一条；第二类，第三方证明；第三类，可核的凭据。');
+    if(proofs.length) p4.push('可出示的凭据：'+proofs.join('、')+'。');
+    else p4.push('凭据这一栏本次没有填，须核原始资料后再上屏，主播一个字都不念。');
+    if(dens>=2) p4.push('这三类摆出来，你自己判断，我不替你下结论。');
+  }else{
+    const demos=cat.demo.slice(0,Math.max(1,dur.demo));
+    if(dur.demo>0){
+      demos.forEach((d,i)=>{
+        p4.push('第'+(i+1)+'场，'+d+'。');
+        p4.push('这是现场这一台的情况，你回去按这套做法自己试。');
+        if(dens>=2) p4.push('涉及数值我不抢着念，屏幕上是实时的，你们自己看。');
+      });
+    }else{
+      p4.push('演示这一场我先讲清楚：'+demos[0]+'。');
+      p4.push('这是现场这一台的情况，你回去按这套做法自己试。');
+    }
+    p4.push('证据池：'+cat.evidence.slice(0,Math.min(3,cat.evidence.length)).join('、')+'。');
+    if(proofs.length) p4.push('可出示的凭据：'+proofs.join('、')+'。');
+    else if(hasNum) p4.push('含数字的那条缺原始出处，须核原始资料后再上屏。');
+    else p4.push('这一段的每一条，都以原始资料为准，我不替它找凭证。');
+  }
+  if(isPer) p4.push(per.proof);
+  if(dens>=3) p4.push('同一段连续多条无出处时，口径句只念一次，不要连着念三遍。');
+  if(dens>=4) p4.push('报告我放上屏，你们自己看，数字我不在这儿念。');
+  if(dens>=4) p4.push('怎么验证？不用听我讲。你拿回去按这个方法自己试一次，对不对得上，当场就知道。');
+  if(dens>=5) p4.push('品牌故事那部分我单独讲，不混在参数里讲。');
+  beats.push({id:'P4',t:'实证背书',task:'凭什么信',lines:p4,
+    cue:'演示只能说「现场看到了什么」，不能说证明 / 保证 / 一定。每场演示后必须念免责。',
+    kw:'可演示项：'+cat.demo.join(' / ')+(noDemo?'　本品类不可演示，实证走凭据路径':'')});
+
+  /* P5 算账 */
+  const p5=[];
+  p5.push('算这笔账。按'+cat.accounting+'摊开——具体数字我不在这儿空口报，屏幕上是实时的，你们自己看。');
+  p5.push('价格来源说明：照屏幕念当日实时价，我不替你报数。');
+  opt([
+    '同类的东西怎么比？先比'+cat.order[0]+'，再比'+cat.order[1]+'，这两层对了才谈价格。',
+    '福利卡上的赠品也照卡念，我不在这儿列清单。',
+    '要是按使用周期摊到每一次，这个账才看得清。',
+    '价盘和活动变动快，写进稿子就是今天背错一句，所以我一律留白。',
+    '摊到每一次是多少，屏幕上是实时的，我不替你算。'
+  ],dens).forEach(x=>p5.push(x));
+  if(isPer) p5.push(per.calc);
+  if(dens>=4) p5.push('你要是只想知道划不划算，记住一句话：把总价除以你会用多少次，这个数才是你真正要看的。');
+  const g5=pickGold(catKey,1,used);
+  if(g5.length) p5.push('　'+g5[0]);
+  beats.push({id:'P5',t:'算账',task:'值不值',lines:p5,
+    cue:'价格与福利一律留白，口播不报任何数、不列任何清单。库存与倒计时须与后台实时一致。',
+    kw:'算账口径：'+cat.accounting});
+
+  /* P6 信任保障 */
+  const p6=[];
+  p6.push('买回去之后怎么办。质保年限、退换政策这一类属于稳定口径，但以商品详情页为准。');
+  p6.push('选型问答：两款差不多怎么选——我不替你拍板。给你一个分法：看你更常遇到'+cat.pain[0]+'，还是'+cat.pain[1]+'。');
+  opt([
+    '适配提醒：先量好'+cat.order[1]+'，对不上的别硬买。',
+    '（冷场救场）要是公屏冷了，我就换个说法把'+ranked[0].o.text+'再讲一遍，不催单。',
+    '几年后还有没有人上门，这一条写在商品详情页里，以那个为准。',
+    '验证一律留在收货后，我不在这儿替品牌承诺。',
+    '保修网点在哪儿，商品详情页里有，我念也是照着念。'
+  ],dens).forEach(x=>p6.push(x));
+  if(isPer) p6.push(per.trust);
+  if(dens>=4) p6.push('还有一点我得说清楚：今天讲的是这一款，你真拿回去用，感受会有个体差异，这一点我不替品牌打包票。');
+  if(dens>=5) p6.push('要是不巧碰上问题，先别急，按商品详情页里的售后流程走一遍，实在走不通再来找我，我帮你看怎么处理。');
+  const g6=pickGold(catKey,1,used);
+  if(g6.length) p6.push('　'+g6[0]);
+  beats.push({id:'P6',t:'信任保障',task:'买坏了怎么办',lines:p6,
+    cue:'选型问答不能替观众拍板，给「分法」并把判断依据交给观众。售后口径须同句挂来源。',
+    kw:'售后：以商品详情页 / 说明书为准'});
+
+  /* P7 上链接 */
+  const p7=[];
+  p7.push('链接已经上了，价格照屏幕念，福利卡上的赠品也照卡念。');
+  p7.push('需要的自己拍，我不喊倒计时，也不喊只剩几件。');
+  if(dur.link>0) p7.push('（过款衔接）这一款讲完，下一台接着讲，不急着划走。');
+  if(dens>=2) p7.push('没听明白的，把你的'+cat.order[1]+'打在公屏上，我按你的情况说。');
+  if(dens>=4) p7.push('拍之前先看一眼商品详情页里的'+cat.order[1]+'，对不上的别硬拍。');
+  beats.push({id:'P7',t:'上链接',task:'只做三件事',lines:p7,
+    cue:'不喊「只剩最后几件」，库存与倒计时必须与后台实时一致。短档合并稿不重复讲价格福利。',
+    kw:'合并稿按段落类型取块，不写死索引'});
+
+  /* P8 情感收尾 */
+  const p8=[];
+  const g8=pickGold(catKey,Math.max(1,dur.end),used);
+  p8.push('最后说一句。挑东西这件事，花时间的是前面，省事的是后面。');
+  opt([
+    '你不是要买最贵的，是要买对得上的。',
+    '今天讲的这几层，你回去自己对照一遍，就知道该看哪几条了。',
+    '买不买都行，但你至少知道该看哪几条了——这就够了。',
+    '挑东西这件事，我不替你做决定，我只把该看的几层讲清楚。',
+    '你要是已经有看中的，也可以拿今天这几条去对一遍。'
+  ],Math.max(1,dur.end)).forEach(x=>p8.push(x));
+  g8.forEach(x=>p8.push('　'+x));
+  beats.push({id:'P8',t:'情感收尾',task:'先让人认出自己，再谈买不买',lines:p8,
+    cue:'不硬煽，不做向往场景。收尾维持真实可感，不追加逼单。',
+    kw:'金句取本品类池 + 通用池，全篇去重'});
+
+  /* 字数与秒数按段实算 */
+  const total=beats.reduce((s,b)=>s+b.lines.join('').replace(/[　\s]/g,'').length,0);
+  const speed=225;
+  beats.forEach(b=>{
+    const n=b.lines.join('').replace(/[　\s]/g,'').length;
+    b.words=n; b.sec=Math.round(n/speed*60);
+  });
+
+  /* 合规体检（去重） */
+  let risks=[];
+  beats.forEach(b=>{ b.lines.forEach(l=>{ checkText(l,b.id+' '+b.t).forEach(r=>risks.push(r)) }) });
+  rawPts.forEach(p=>{ checkText(p,'P3 塑品分层（用户输入的卖点）').forEach(r=>risks.push(r)) });
+  proofs.forEach(p=>{ checkText(p,'P4 实证背书（用户填的凭据）').forEach(r=>risks.push(r)) });
+  risks=dedupeRisks(risks);
+
+  const durSec=dur.target/225*60;
+  STATE={script:beats,risks,meta:{name,cat,catKey,
+    dur:el('dur').value,crowd:el('crowd').value,crowdKey:el('crowd').value,
+    tone:el('tone').value,persona:el('persona').value,
+    total,speed:Math.round(total/(dur.target/225)),
+    durSec:Math.round(durSec),target:dur,ranked,proofs,noDemo,hasNum}};
+  render();
+}
+
+function render(){
+  renderScript();
+  renderRisk();
+  renderCheck();
+  renderCatCard();
+  el('actions').style.display='flex';
+  const n=STATE.risks.length;
+  const b=el('risk-badge');
+  b.textContent=n; b.className='badge'+(n===0?' zero':'');
+}
+
+function switchTab(t){
+  ['script','risk','check','cat','lib'].forEach(k=>{
+    el('view-'+k).style.display=(k===t?'block':'none');
+    el('tab-'+k).className='tab'+(k===t?' on':'');
+  });
+  if(t==='lib') renderLib();
+}
+
+function renderScript(){
+  const m=STATE.meta, s=STATE.script;
+  let h='<div class="card-note"><b>'+esc(m.name)+'</b>　'+
+    '品类：'+esc(m.cat.name)+'　人群：'+esc(DB.crowds[m.crowd].name)+'　时长：'+esc(m.target.name)+'　调性：'+esc(DB.tones[m.tone].name)+
+    '<br>实测总字数 <b>'+m.total+'</b> 字　目标区间 '+m.target.min+'–'+m.target.max+
+    '　按 225 字/分钟约 <b>'+Math.round(m.total/225*60)+' 秒</b>　语速 <b>'+m.speed+' 字/分</b></div>';
+  s.forEach(b=>{
+    h+='<div class="beat"><div class="beat-h"><span class="t">'+b.id+' '+esc(b.t)+'</span>'+
+       '<span class="m">'+esc(b.task)+'　约 '+b.sec+' 秒 / '+b.words+' 字</span></div><div class="beat-b">';
+    b.lines.forEach(l=>{h+='<div class="line">'+esc(l)+'</div>'});
+    h+='<div class="cue">'+esc(b.cue)+'</div>';
+    h+='<div class="kw"><b>关键词卡</b> '+esc(b.kw)+'</div>';
+    h+='</div></div>';
+  });
+  h+='<div class="callout"><b>上播前必核</b>：'+
+     '① 含数字的卖点共 '+STATE.meta.ranked.filter(r=>/\d/.test(r.o.text)).length+' 条正在进口播，须核原始资料；'+
+     '② 演示段是否已念免责；③ 价格与福利是否全部留白；④ 金句是否被合规改写（改写会破坏韵脚）。</div>';
+  el('view-script').innerHTML=h;
+}
+
+function renderRisk(){
+  const r=STATE.risks;
+  if(!r.length){
+    el('view-risk').innerHTML='<div class="callout"><b>未检出可预见风险。</b>'+
+      '这不代表平台判定一定通过——判定权在平台，本工具只负责把可预见的风险标出来。'+
+      '含数字的卖点仍须人工核原始资料。</div>';
+    return;
+  }
+  let h='<div class="callout"><b>共检出 '+r.length+' 条</b>。'+
+    '逐句给了替代写法。替换方向只有一条：把违规改合规，不否认事实（客观参数与专利不改成模糊形容）。</div>';
+  const order=r.slice().sort((a,b)=>b.level-a.level);
+  order.forEach(x=>{
+    h+='<div class="risk'+(x.level===3?'':' lv2')+'">'+
+      '<div class="h">'+(x.level===3?'高危':'需注意')+' · '+esc(x.cat)+'　（'+esc(x.seg)+'）</div>'+
+      '<div class="o">命中：'+esc(x.text.replace(x.word,'<em>'+x.word+'</em>')).replace(/&lt;em&gt;/g,'<em>').replace(/&lt;\/em&gt;/g,'</em>')+'</div>'+
+      '<div class="f">改法：'+esc(x.fix)+'</div></div>';
+  });
+  el('view-risk').innerHTML=h;
+}
+
+function renderCheck(){
+  const m=STATE.meta, r=STATE.risks;
+  const hi=r.filter(x=>x.level===3).length, mid=r.filter(x=>x.level===2).length;
+  const inRange=m.total>=m.target.min&&m.total<=m.target.max;
+  const has=(cat)=>r.filter(x=>x.cat===cat).length;
+  const rows=[
+    ['极限词 / 绝对化', has('极限词与绝对化')===0?'0 命中':'命中，见体检', has('极限词与绝对化')===0],
+    ['功效与医疗宣称', has('功效与医疗宣称')===0?'0 命中':'命中，见体检', has('功效与医疗宣称')===0],
+    ['绝对安全承诺', has('绝对安全承诺')===0?'0 命中':'命中，见体检', has('绝对安全承诺')===0],
+    ['诱导互动', has('诱导互动')===0?'0 命中':'命中，见体检', has('诱导互动')===0],
+    ['站外引流', has('站外引流')===0?'0 命中':'命中，见体检', has('站外引流')===0],
+    ['价格数字进口播', '已留白', true],
+    ['无出处数据进口播', m.proofs.length? '已填凭据 '+m.proofs.length+' 条':'未填凭据，须核原始资料', m.proofs.length>0],
+    ['年限凭空断言', has('年限凭空断言')===0?'0 命中':'命中，见体检', has('年限凭空断言')===0],
+    ['品牌零负面字眼', has('品牌零负面字眼')===0?'0 命中':'命中，见体检', has('品牌零负面字眼')===0],
+    ['演示免责', m.noDemo? '本品类不可演示，已走凭据路径':'每场演示后已附免责', true],
+    ['字数 / 语速', m.total+' 字（区间 '+m.target.min+'–'+m.target.max+'）· '+m.speed+' 字/分'+
+      (inRange?'':'　'+(m.total<m.target.min?'距下限差 '+(m.target.min-m.total):'超出 '+(m.total-m.target.max))+' 字'), inRange]
+  ];
+  let h='<table class="selfcheck"><tr><th>检查项</th><th>结果</th><th>判定</th></tr>';
+  rows.forEach(x=>{h+='<tr><td>'+x[0]+'</td><td>'+x[1]+'</td><td class="'+(x[2]?'ok':'bad')+'">'+(x[2]?'通过':'待改')+'</td></tr>'});
+  h+='</table>';
+  h+='<div class="callout"><b>高危 '+hi+' 条 / 需注意 '+mid+' 条。</b>'+
+     '判定权在平台，本工具不承诺不违规；判不定的条目已标「须核原始资料」，判断权归人。</div>';
+  if(!inRange){
+    h+='<div class="callout"><b>字数不达标：</b>当前 '+m.total+' 字，本档要求 '+m.target.min+'–'+m.target.max+' 字。<br>'+
+       (m.total<m.target.min
+         ? '补字数的正确做法是加结构，不是堆形容词：① 补卖点（本档讲 '+m.target.sell+' 条，你填了 '+Math.min(m.ranked.length,m.target.sell)+' 条）；② 提高演示场数（本档 '+m.target.demo+' 场）；③ 素材不够就降到短档——硬撑长档的结果是主播现场自己编。'
+         : '超出上限，删减顺序：先去掉重复的串场句，再合并卖点，别删演示免责和价格来源说明。')+
+       '</div>';
+  }
+  el('view-check').innerHTML=h;
+}
+
+function renderCatCard(){
+  const c=STATE.meta.cat;
+  let h='<div class="card-note"><b>'+esc(c.name)+'</b>　决策链：'+esc(c.decision)+'</div>';
+  h+='<table><tr><th>维度</th><th>本品类</th></tr>'+
+    '<tr><td>证据类型</td><td>'+esc(c.evidence.join('、'))+'</td></tr>'+
+    '<tr><td>可演示项</td><td>'+esc(c.demo.join('、'))+'</td></tr>'+
+    '<tr><td>算账口径</td><td>'+esc(c.accounting)+'</td></tr>'+
+    '<tr><td>痛点颗粒度</td><td>'+esc(c.pain.join(' / '))+'</td></tr>'+
+    '<tr><td>主讲顺序</td><td>'+esc(c.order.join(' → '))+'</td></tr>'+
+    '<tr><td>不可演示时的实证</td><td>'+esc(c.nodemo)+'</td></tr>'+
+    '</table>';
+  h+='<h2 class="sec">本品类高危合规区</h2><table><tr><th>类别</th><th>具体红线</th></tr>';
+  (c.risk||[]).forEach(x=>{h+='<tr><td>'+esc(x[0])+'</td><td class="bad">'+esc(x[1])+'</td></tr>'});
+  h+='</table>';
+  h+='<div class="callout"><b>注意</b>：'+esc(c.note)+'</div>';
+  el('view-cat').innerHTML=h;
+}
+
+/* ============ 库管理 ============ */
+let LIB_TAB='cat';
+
+function renderLib(tab){
+  if(tab) LIB_TAB=tab;
+  const t=LIB_TAB;
+  let h='<div class="seg">'+
+    '<button class="'+(t==='cat'?'on':'')+'" onclick="renderLib(\'cat\')">品类库</button>'+
+    '<button class="'+(t==='sku'?'on':'')+'" onclick="renderLib(\'sku\')">选品库</button>'+
+    '<button class="'+(t==='brand'?'on':'')+'" onclick="renderLib(\'brand\')">品牌信息</button>'+
+    '<button class="'+(t==='kit'?'on':'')+'" onclick="renderLib(\'kit\')">导入 / 导出</button>'+
+    '</div>';
+  if(t==='cat') h+=libCat();
+  else if(t==='sku') h+=libSku();
+  else if(t==='brand') h+=libBrand();
+  else h+=libKit();
+  el('view-lib').innerHTML=h;
+}
+
+function libCat(){
+  const keys=Object.keys(DB.cats);
+  let h='<div class="libsec"><h3>品类库（'+keys.length+' 个）</h3>'+
+    '<div class="callout blue">品类决定「什么算证据、什么话会出事、算账怎么算」。新建品牌专属品类时，先把这六格填对。</div>'+
+    '<div class="liblist">';
+  keys.forEach(k=>{
+    const c=DB.cats[k];
+    h+='<div class="libitem"><div><span class="nm">'+esc(c.name)+'</span>'+
+      '<span class="meta">　'+esc(k)+' · 主讲顺序 '+esc(c.order.join('→'))+'</span></div>'+
+      '<div class="ops"><button class="mini ghost" onclick="editCat(\''+k+'\')">编辑</button>'+
+      (k==='other'?'':'<button class="mini warn" onclick="delCat(\''+k+'\')">删</button>')+
+      '</div></div>';
+  });
+  h+='</div><button class="sm" onclick="editCat(\'\')">＋ 新建品类</button></div>';
+  h+='<div id="cat-editor"></div>';
+  return h;
+}
+
+function editCat(k){
+  const c = k? DB.cats[k] : {name:'',decision:'',evidence:[],demo:[],accounting:'',pain:[],order:[],risk:[],nodemo:'',note:''};
+  const isNew=!k;
+  const key = k || ('cat_'+Date.now());
+  const H=(label,id,val,ph)=>'<label>'+label+'</label><textarea id="ec_'+id+'" placeholder="'+(ph||'')+'">'+esc(val)+'</textarea>';
+  let h='<div class="editor"><h3 style="font-size:13px;color:var(--green);margin-bottom:10px">'+
+    (isNew?'新建品类':'编辑品类')+'</h3>'+
+    '<div class="grid">'+
+    '<div><label>品类 key（英文/拼音，唯一）</label><input id="ec_key" value="'+esc(key)+'" '+(isNew?'':'readonly style="background:#f2f5f4"')+'></div>'+
+    '<div><label>品类名称</label><input id="ec_name" value="'+esc(c.name)+'"></div>'+
+    '</div>'+
+    '<label>决策链特征</label><input id="ec_decision" value="'+esc(c.decision)+'">'+
+    '<div class="grid">'+
+    '<div>'+H('证据类型（一行一条）','evidence',(c.evidence||[]).join('\n'))+'</div>'+
+    '<div>'+H('可演示项（一行一条）','demo',(c.demo||[]).join('\n'))+'</div>'+
+    '<div>'+H('痛点（一行一条）','pain',(c.pain||[]).join('\n'))+'</div>'+
+    '<div>'+H('主讲顺序（一行一条，或逗号分隔）','order',(c.order||[]).join('、'))+'</div>'+
+    '</div>'+
+    '<label>算账口径</label><input id="ec_accounting" value="'+esc(c.accounting)+'">'+
+    '<label>不可演示时的实证路径</label><input id="ec_nodemo" value="'+esc(c.nodemo)+'">'+
+    '<label>高危合规区（一行一条，格式：类别|红线）</label>'+
+    '<textarea id="ec_risk" class="mono">'+esc((c.risk||[]).map(x=>x[0]+'|'+x[1]).join('\n'))+'</textarea>'+
+    '<label>品类注意</label><textarea id="ec_note">'+esc(c.note)+'</textarea>'+
+    '<div class="btnrow"><button class="sm" onclick="saveCat(\''+key+'\','+(isNew?'true':'false')+')">保存</button>'+
+    '<button class="sm ghost" onclick="document.getElementById(\'cat-editor\').innerHTML=\'\'">取消</button></div>'+
+    '</div>';
+  el('cat-editor').innerHTML=h;
+  el('cat-editor').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function splitLines(id,sep){
+  const v=el(id).value.trim();
+  if(!v) return [];
+  if(sep) return v.split(sep).map(s=>s.trim()).filter(Boolean);
+  return v.split('\n').map(s=>s.trim()).filter(Boolean);
+}
+
+function saveCat(key,isNew){
+  const name=el('ec_name').value.trim();
+  if(!name){alert('品类名称必填');return}
+  const riskLines=el('ec_risk').value.split('\n').map(s=>s.trim()).filter(Boolean).map(s=>{
+    const i=s.indexOf('|'); return i>0?[s.slice(0,i).trim(),s.slice(i+1).trim()]:[s,''];
+  });
+  let order=el('ec_order').value.trim();
+  order=order.indexOf('\n')>=0?order.split('\n').map(s=>s.trim()).filter(Boolean)
+        :order.split(/[、,，]/).map(s=>s.trim()).filter(Boolean);
+  const cat={
+    name,
+    decision:el('ec_decision').value.trim(),
+    evidence:splitLines('ec_evidence'),
+    demo:splitLines('ec_demo'),
+    accounting:el('ec_accounting').value.trim(),
+    pain:splitLines('ec_pain'),
+    order: order.length?order:['场景','凭据','适配','售后'],
+    risk:riskLines,
+    nodemo:el('ec_nodemo').value.trim(),
+    note:el('ec_note').value.trim()
+  };
+  DB.cats[key]=cat;
+  saveDB();
+  init();
+  renderKitInfo();
+  editCat('');
+  el('cat-editor').innerHTML='';
+  renderLib('cat');
+}
+
+function delCat(k){
+  if(k==='other'){alert('内置兜底品类不能删除');return}
+  if(!DB.cats[k]){alert('品类不存在');return}
+  if(Object.keys(DB.cats).length<=1){alert('至少保留一个品类');return}
+  if(!confirm('删除品类「'+DB.cats[k].name+'」？关联的选品会保留但品类标记失效。')) return;
+  delete DB.cats[k];
+  saveDB(); init(); renderKitInfo(); renderLib('cat');
+}
+
+function libSku(){
+  const skus=DB.skus||[];
+  let h='<div class="libsec"><h3>选品库（'+skus.length+' 个）</h3>'+
+    '<div class="callout blue">选品库存的是「具体产品」：品牌、品类、卖点、凭据。主播在左边选一个，卖点就自动带出来，不用每次手打。</div>';
+  if(!skus.length){
+    h+='<div class="empty" style="padding:24px">还没有选品。<br>点下面「新建选品」建立第一个。</div>';
+  }else{
+    h+='<div class="liblist">';
+    skus.forEach(s=>{
+      const cname=(DB.cats[s.cat]||{}).name||'未定品类';
+      h+='<div class="libitem"><div><span class="nm">'+esc(s.name)+'</span>'+
+        '<span class="meta">　'+esc(s.brand||'')+' · '+esc(cname)+' · '+((s.points||[]).length)+' 条卖点</span></div>'+
+        '<div class="ops"><button class="mini ghost" onclick="editSku(\''+s.id+'\')">编辑</button>'+
+        '<button class="mini warn" onclick="delSku(\''+s.id+'\')">删</button></div></div>';
+    });
+    h+='</div>';
+  }
+  h+='<button class="sm" onclick="editSku(\'\')">＋ 新建选品</button></div>';
+  h+='<div id="sku-editor"></div>';
+  return h;
+}
+
+function editSku(id){
+  const s = id? (DB.skus||[]).find(x=>x.id===id) : {brand:'',cat:'',name:'',points:[],proofs:[],note:''};
+  const isNew=!id;
+  const sid = id || ('sku_'+Date.now());
+  let catOpts='<option value="">— 不指定 —</option>';
+  Object.keys(DB.cats).forEach(k=>{
+    catOpts+='<option value="'+k+'"'+(k===s.cat?' selected':'')+'>'+esc(DB.cats[k].name)+'</option>';
+  });
+  let h='<div class="editor"><h3 style="font-size:13px;color:var(--green);margin-bottom:10px">'+
+    (isNew?'新建选品':'编辑选品')+'</h3>'+
+    '<div class="grid">'+
+    '<div><label>品牌名</label><input id="es_brand" value="'+esc(s.brand||'')+'" placeholder="'+(esc(DB.brand.name))+'"></div>'+
+    '<div><label>所属品类</label><select id="es_cat">'+catOpts+'</select></div>'+
+    '</div>'+
+    '<label>产品名 / 款名</label><input id="es_name" value="'+esc(s.name||'')+'">'+
+    '<label>核心卖点（一行一条，第一行为招牌）</label>'+
+    '<textarea id="es_points" placeholder="成分:不含酒精&#10;肤感:推开不黏腻">'+esc((s.points||[]).join('\n'))+'</textarea>'+
+    '<label>凭据（一行一条）</label>'+
+    '<textarea id="es_proofs">'+esc((s.proofs||[]).join('\n'))+'</textarea>'+
+    '<label>备注</label><input id="es_note" value="'+esc(s.note||'')+'">'+
+    '<div class="btnrow"><button class="sm" onclick="saveSku(\''+sid+'\')">保存</button>'+
+    '<button class="sm ghost" onclick="document.getElementById(\'sku-editor\').innerHTML=\'\'">取消</button></div>'+
+    '</div>';
+  el('sku-editor').innerHTML=h;
+  el('sku-editor').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function saveSku(id){
+  const name=el('es_name').value.trim();
+  if(!name){alert('产品名必填');return}
+  const obj={ id, brand:el('es_brand').value.trim(), cat:el('es_cat').value,
+    name, points:splitLines('es_points'), proofs:splitLines('es_proofs'), note:el('es_note').value.trim() };
+  DB.skus=DB.skus||[];
+  const i=DB.skus.findIndex(x=>x.id===id);
+  if(i>=0) DB.skus[i]=obj; else DB.skus.push(obj);
+  saveDB(); init(); renderKitInfo(); renderLib('sku');
+  el('sku-editor').innerHTML='';
+}
+
+function delSku(id){
+  if(!confirm('删除这个选品？')) return;
+  DB.skus=(DB.skus||[]).filter(x=>x.id!==id);
+  saveDB(); init(); renderKitInfo(); renderLib('sku');
+}
+
+function libBrand(){
+  const b=DB.brand||BUILTIN.brand;
+  let h='<div class="libsec"><h3>品牌信息（定制版标识）</h3>'+
+    '<div class="callout blue">免费版保持「通用版」；给客户做定制时，填上品牌名和一句话，再导出品牌包交付——导入后页面顶部就显示客户品牌。</div>'+
+    '<div class="grid"><div><label>品牌名</label><input id="eb_name" value="'+esc(b.name)+'"></div>'+
+    '<div><label>一句话 / 口号</label><input id="eb_slogan" value="'+esc(b.slogan||'')+'"></div></div>'+
+    '<label>联系方式（选填，会出现在导出文件里）</label><input id="eb_contact" value="'+esc(b.contact||'')+'">'+
+    '<div class="btnrow"><button class="sm" onclick="saveBrand()">保存</button></div></div>';
+  return h;
+}
+
+function saveBrand(){
+  DB.brand={ name:el('eb_name').value.trim()||'通用版',
+    slogan:el('eb_slogan').value.trim(), contact:el('eb_contact').value.trim() };
+  saveDB(); renderBrandbar(); renderKitInfo(); renderLib('brand');
+}
+
+function libKit(){
+  return '<div class="libsec"><h3>导入 / 导出（品牌包）</h3>'+
+    '<div class="callout blue">品牌包 = 品牌信息 + 品类库 + 选品库的一整份 JSON。<br>'+
+    '交付定制时：把整份品牌包发给客户，客户在页面顶部点「导入品牌包」即可变成他的专属版。<br>'+
+    '换设备迁移：导出后在另一台点导入。</div>'+
+    '<div class="kitdrop" onclick="kitImportClick()"><b>点击导入品牌包 / 库（.json）</b><br>或把文件拖到这个框里</div>'+
+    '<div class="btnrow" style="margin-top:12px">'+
+    '<button class="sm" onclick="exportKit()">导出完整品牌包</button>'+
+    '<button class="sm ghost" onclick="exportLibOnly()">仅导出我的库（不含品牌名）</button></div>'+
+    '<div class="callout" style="margin-top:14px"><b>格式说明</b>：导出文件为标准 JSON，含 <span class="mono">brand / cats / skus / crowds / tones / personas / rules / gold</span>。'+
+    '可手工编辑后再导入（谨慎，改坏结构会读不进来）。</div></div>';
+}
+
+/* ============ 品牌包导入导出 ============ */
+function exportKit(){
+  const out=deepClone(DB);
+  delete out._restoredFromLocal; delete out._type; delete out._savedAt; delete out._builtinVersion;
+  out._kitType='lss-brand-kit'; out._version=BUILTIN_VERSION; out._exportedAt=new Date().toISOString();
+  downloadJSON(out, (DB.brand.name||'品牌')+'-品牌包.json');
+}
+
+function exportLibOnly(){
+  const out=deepClone(DB);
+  out.brand={name:'通用版',slogan:'内置品类 · 全行业可用',contact:''};
+  delete out._restoredFromLocal; delete out._type; delete out._savedAt; delete out._builtinVersion;
+  out._kitType='lss-lib'; out._version=BUILTIN_VERSION; out._exportedAt=new Date().toISOString();
+  downloadJSON(out, '我的话术库-'+new Date().toISOString().slice(0,10)+'.json');
+}
+
+function downloadJSON(obj,name){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+}
+
+function kitImportClick(){ el('kitfile').click(); }
+
+function kitImportFile(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{
+    const obj=JSON.parse(r.result);
+    applyKit(obj);
+  }catch(e){ alert('读取失败：不是有效的 JSON 文件'); } };
+  r.readAsText(f);
+  ev.target.value='';
+}
+
+function applyKit(obj){
+  if(!obj||typeof obj!=='object'){alert('品牌包格式不对');return}
+  const keys=['brand','cats','skus','crowds','tones','personas','rules','gold','whitelist'];
+  let got=false;
+  keys.forEach(k=>{ if(obj[k]!==undefined){ DB[k]=obj[k]; got=true; } });
+  if(!got){alert('文件里没有可识别的数据');return}
+  const b=DB.brand||{};
+  if(!confirm('导入将覆盖当前库（品类/选品/品牌信息）。\n\n品牌：'+(b.name||'未命名')+'\n品类：'+Object.keys(DB.cats).length+' 个\n选品：'+(DB.skus||[]).length+' 个\n\n确定导入？')) return;
+  saveDB(); init(); renderBrandbar(); renderKitInfo(); renderLib('cat');
+  alert('已导入：'+(b.name||'通用版'));
+}
+
+function resetDB(){
+  if(!confirm('重置为内置默认库？你自建的品类和选品会全部清空（建议先「导出品牌包」备份）。')) return;
+  try{ localStorage.removeItem(LS_KEY); }catch(e){}
+  DB=deepClone(BUILTIN);
+  init(); renderBrandbar(); renderKitInfo();
+  switchTab('lib'); renderLib('cat');
+}
+
+/* ============ 导出 · 复制 · 清空 ============ */
+function toMd(){
+  const m=STATE.meta,s=STATE.script;
+  let t='# '+m.name+' · 直播口播稿\n\n';
+  t+='品类：'+m.cat.name+'　人群：'+DB.crowds[m.crowd].name+'　时长：'+m.target.name+'\n';
+  t+='调性：'+DB.tones[m.tone].name+'　人设：'+DB.personas[m.persona].name+'\n';
+  t+='总字数：'+m.total+'（区间 '+m.target.min+'–'+m.target.max+'）　语速：'+m.speed+' 字/分\n\n';
+  s.forEach(b=>{
+    t+='## '+b.id+' '+b.t+'（约 '+b.sec+' 秒 / '+b.words+' 字）\n\n';
+    b.lines.forEach(l=>{t+=l+'\n'});
+    t+='\n> '+b.cue+'\n\n关键词卡：'+b.kw+'\n\n';
+  });
+  if(STATE.risks.length){
+    t+='---\n\n## 合规体检（'+STATE.risks.length+' 条）\n\n';
+    STATE.risks.forEach(r=>{
+      t+='- ['+(r.level===3?'高危':'需注意')+'] '+r.cat+'（'+r.seg+'）\n  命中：'+r.text+'\n  改法：'+r.fix+'\n';
+    });
+  }
+  return t;
+}
+function copyAll(){
+  const ta=document.createElement('textarea');
+  ta.value=toMd();document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');alert('已复制')}catch(e){alert('复制失败，请手动选中')}
+  document.body.removeChild(ta);
+}
+function downloadMd(){
+  const blob=new Blob([toMd()],{type:'text/markdown;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(STATE.meta.name||'话术稿')+'-口播稿.md';
+  a.click();
+}
+function clearAll(){
+  ['pname','points','proofs'].forEach(i=>el(i).value='');
+  STATE={script:null,risks:[],meta:null};
+  el('view-script').innerHTML='<div class="empty">已清空。重新填写后点「生成口播稿」。</div>';
+  el('view-risk').innerHTML='';el('view-check').innerHTML='';el('view-cat').innerHTML='';
+  el('actions').style.display='none';
+}
+
+/* 拖拽导入 */
+document.addEventListener('DOMContentLoaded',()=>{
+  const dz=document.body;
+  dz.addEventListener('dragover',e=>{e.preventDefault()});
+  dz.addEventListener('drop',e=>{
+    if(!e.dataTransfer||!e.dataTransfer.files.length) return;
+    const f=e.dataTransfer.files[0];
+    if(!/\.json$/i.test(f.name)) return;
+    e.preventDefault();
+    const r=new FileReader();
+    r.onload=()=>{ try{ applyKit(JSON.parse(r.result)); }catch(err){ alert('读取失败：不是有效的 JSON'); } };
+    r.readAsText(f);
+  });
+});
+
+init();
+</script>
+</body>
+</html>
