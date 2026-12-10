@@ -302,6 +302,29 @@ body.splashing{overflow:hidden}
 .stage-line.now .bid{color:var(--green);border-color:var(--green-b)}
 .stage-empty{padding:50px 20px;text-align:center;color:var(--ink3);font-size:13px}
 
+.stage-mode{display:flex;gap:8px}
+.mode-btn{flex:1;text-align:center;background:var(--surface);border:1px solid var(--line);
+  color:var(--ink2);border-radius:10px;padding:9px 10px;font-size:13px;cursor:pointer;line-height:1.5}
+.mode-btn em{display:block;font-style:normal;font-size:11px;color:var(--ink3);margin-top:2px}
+.mode-btn.on{background:var(--green-l);border-color:var(--green-b);color:var(--green);font-weight:500}
+.mode-btn.on em{color:var(--green)}
+.real-health{font-size:12.5px;line-height:1.7;border-radius:8px;padding:10px 12px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink2)}
+.real-health.ok{background:var(--green-l);border-color:var(--green-b);color:var(--green)}
+.real-health.err{background:var(--warn-l);border-color:#e2b7ae;color:var(--warn)}
+.real-health code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;
+  background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.real-status{font-size:12.5px;line-height:1.7;border-radius:8px;padding:10px 12px;
+  background:var(--blue-l);border:1px solid #c5d8ea;color:var(--blue)}
+.real-status.err{background:var(--warn-l);border-color:#e2b7ae;color:var(--warn)}
+.real-status .bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:7px}
+.real-status .bar i{display:block;height:100%;width:0;background:var(--green);transition:width .4s}
+.real-video{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#000}
+.real-video video{display:block;width:100%;max-height:56vh;background:#000}
+.real-dl{padding:8px 12px;background:var(--surface);border-top:1px solid var(--line);text-align:right}
+.real-dl a{font-size:12.5px;color:var(--green);text-decoration:none}
+.real-dl a:hover{text-decoration:underline}
+
 /* ============================================================
    练功房
    ============================================================ */
@@ -370,7 +393,7 @@ body.splashing{overflow:hidden}
       <button class="enter-btn" onclick="enterStudio()">进入工作台 <span>→</span></button>
       <button class="enter-btn alt" onclick="enterStudio('drill')">直接进练功房</button>
     </div>
-    <div class="splash-meta">v1.7.0 · 数据全部存在你本机浏览器，不上传、不联网 · 按 Enter 也能进</div>
+    <div class="splash-meta">v1.8.0 · 线框预演离线可用；真人数字人需本机代理 + 腾讯云密钥 · 按 Enter 也能进</div>
   </div>
 </div>
 <div class="wrap">
@@ -495,7 +518,13 @@ body.splashing{overflow:hidden}
           <div class="wave" id="wave"></div>
         </div>
         <div class="stage-side">
+          <div class="stage-mode">
+            <button id="modeLine" class="mode-btn on" onclick="stageMode('line')">线框预演<em>离线 · 免费</em></button>
+            <button id="modeReal" class="mode-btn" onclick="stageMode('real')">真人数字人<em>联网 · 按量付费</em></button>
+          </div>
+
           <div class="stage-empty" id="stageEmpty">还没生成口播稿。<br>先在左边填卖点、点「生成口播稿」，再来预演。</div>
+
           <div id="stageBody" style="display:none">
             <div class="stage-ctrl">
               <label>语速</label>
@@ -509,10 +538,37 @@ body.splashing{overflow:hidden}
             </div>
             <div class="stage-lines" id="stageLines"></div>
           </div>
-          <div class="callout blue">
-            <b>这一台在做什么：</b>用浏览器自带的语音合成把稿子念出来，专门听<b>断句、语速、一口气能不能说完</b>。
-            数字人是线框示意形象，嘴部只跟着声音开合——<b>不是真人数字人，也不做唇形同步</b>。
-            每台设备音色不同，最终仍以你真人口播为准。
+
+          <div id="realBody" style="display:none">
+            <div class="real-health" id="realHealth">正在检查本地代理…</div>
+            <div class="stage-ctrl">
+              <label>形象</label>
+              <select id="realAnchor"><option value="">— 未连接 —</option></select>
+              <button class="ghost sm" onclick="realRefresh(true)">刷新形象</button>
+            </div>
+            <div class="stage-ctrl">
+              <label>语速</label>
+              <input type="range" id="realSpeed" min="0.8" max="1.3" step="0.05" value="1" oninput="realSpeedLabel()">
+              <span id="realSpeedVal" style="font-size:12px;color:var(--ink3);min-width:42px">1.00×</span>
+              <span class="sp"></span>
+              <button id="realBtn" onclick="realGenerate()">生成真人视频</button>
+            </div>
+            <div class="real-status" id="realStatus" style="display:none"></div>
+            <div class="real-video" id="realVideoBox" style="display:none">
+              <video id="realVideo" controls playsinline preload="metadata"></video>
+              <div class="real-dl"><a id="realDl" download="真人预演.mp4">下载这段视频</a></div>
+            </div>
+          </div>
+
+          <div class="callout blue" id="lineCallout">
+            <b>这一层在用浏览器自带的语音合成念稿：</b>专门听<b>断句、语速、一口气能不能说完</b>。
+            左边是线框示意形象，嘴部只跟着声音开合——<b>不是真人，也不做唇形同步</b>。
+            想看成片级的真人形象，切到右边「真人数字人」。
+          </div>
+          <div class="callout amber" id="realCallout" style="display:none">
+            <b>真人数字人这一步是真的花钱、真的联网：</b>稿子会经本地代理发给腾讯云数智人，由云端渲染一段真人形象的口播视频，
+            按成片时长计费（官方小时包约 3.3 元/分钟起，照片免训练版更贵）。
+            <b>必须先在本机跑起代理并填好密钥</b>，否则只能看不能用。肖像与声音需你本人授权，对外发布须标注 AI 生成。
           </div>
         </div>
       </div>
@@ -609,7 +665,7 @@ body.splashing{overflow:hidden}
    后续更新内容：改 BUILTIN 即可（带版本号），或导入新的品牌包
    ========================================================= */
 
-const BUILTIN_VERSION = '1.7.0';
+const BUILTIN_VERSION = '1.8.0';
 
 const BUILTIN = {
   brand: { name:'通用版', slogan:'内置品类 · 全行业可用', contact:'' },
@@ -1326,7 +1382,7 @@ function switchTab(t){
   const act=el('actions');
   if(act) act.style.display=(t==='script'&&STATE.script)?'flex':'none';
   if(t==='lib') renderLib();
-  if(t==='stage') renderStage();
+  if(t==='stage'){ renderStage(); if(REAL.mode==='real') realHealth(); }
   if(t==='drill') renderDrill();
 }
 
@@ -1369,6 +1425,170 @@ document.addEventListener('keydown',e=>{
 let TTS={lines:[],idx:-1,on:false,utt:null,rate:1,voiceList:[]};
 let WAVE={timer:null};
 
+/* ---------- 真人数字人：走本地代理 ----------
+ * 边界：必须本机起 server/proxy.js 且填好密钥；跨域默认不支持，
+ * 所以优先用代理同源地址（http://127.0.0.1:8787/）打开本页。
+ */
+let REAL={mode:'line',base:'',ok:false,anchors:[],taskId:null,pollTimer:null};
+
+function realBase(){
+  if(REAL.base) return REAL.base.replace(/\/$/,'');
+  const h=location.hostname;
+  if((h==='127.0.0.1'||h==='localhost') && location.port==='8787') return '';
+  return 'http://127.0.0.1:8787';
+}
+
+function stageMode(m){
+  REAL.mode=m;
+  const line=m==='line';
+  if(el('modeLine')) el('modeLine').classList.toggle('on',line);
+  if(el('modeReal')) el('modeReal').classList.toggle('on',!line);
+  if(el('lineCallout')) el('lineCallout').style.display=line?'block':'none';
+  if(el('realCallout')) el('realCallout').style.display=line?'none':'block';
+  const has=stageLinesData().length>0;
+  if(el('stageEmpty')) el('stageEmpty').style.display=has?'none':'block';
+  if(el('stageBody')) el('stageBody').style.display=(line&&has)?'block':'none';
+  if(el('realBody')) el('realBody').style.display=(!line&&has)?'block':'none';
+  if(!line){
+    ttsStop(false);
+    if(has) realHealth();
+    if(REAL.mode==='real' && window.innerWidth<=860){
+      const b=el('realBody'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+  }
+}
+
+async function realHealth(){
+  const box=el('realHealth'); if(!box) return;
+  box.className='real-health';
+  box.textContent='正在检查本地代理…';
+  try{
+    const r=await fetch(realBase()+'/api/health',{cache:'no-store'});
+    const j=await r.json();
+    REAL.ok=!!j.configured;
+    if(j.configured){
+      box.className='real-health ok';
+      box.innerHTML='代理已连上，密钥已配置（appkey '+esc(j.appkeyMasked||'')+'）。'+
+        '稿子会发送到腾讯云数智人渲染，<b>按成片时长计费</b>。';
+      realRefresh(false);
+    }else{
+      box.className='real-health err';
+      box.innerHTML='代理在跑，但<b>还没配密钥</b>。打开 <code>server/config.json</code> 填 appkey / accessToken，'+
+        '保存后点这里<a href="#" onclick="realReload();return false" style="color:inherit;text-decoration:underline">重新载入配置</a>。';
+    }
+  }catch(e){
+    REAL.ok=false;
+    box.className='real-health err';
+    box.innerHTML='连不上本地代理。先在电脑上运行 <code>node server/proxy.js</code>，'+
+      '然后用它给的地址 <code>http://127.0.0.1:8787/</code> 打开本页，再进预演台。'+
+      '<br><span style="color:var(--ink3)">（当前地址：'+esc(realBase()||location.origin)+'）</span>';
+  }
+}
+
+async function realReload(){
+  try{ await fetch(realBase()+'/api/reload'); }catch(e){}
+  realHealth();
+}
+
+async function realRefresh(manual){
+  if(manual && !REAL.ok) return realHealth();
+  try{
+    const r=await fetch(realBase()+'/api/anchors?virtualmanType=small_sample_2d',{cache:'no-store'});
+    const j=await r.json();
+    if(!j.ok){ if(manual) alert('加载形象失败：'+(j.error||'未知错误')); return; }
+    REAL.anchors=j.anchors||[];
+    const sel=el('realAnchor'); if(!sel) return;
+    if(!REAL.anchors.length){
+      sel.innerHTML='<option value="">没有可用形象</option>';
+      if(manual) alert('账号下没有查到形象。请先在数智人控制台租赁或定制一个 2D 小样本形象。');
+      return;
+    }
+    sel.innerHTML=REAL.anchors.map((a,i)=>{
+      const k=a.VirtualmanKey||a.virtualmanKey||('k'+i);
+      const n=a.AnchorName||a.anchorName||a.name||('形象 '+(i+1));
+      const res=a.Resolution||a.resolution||'';
+      return '<option value="'+esc(k)+'">'+esc(n)+(res?' · '+esc(res):'')+'</option>';
+    }).join('');
+  }catch(e){ if(manual) alert('加载形象失败：'+e.message); }
+}
+
+function realSpeedLabel(){
+  const r=parseFloat(el('realSpeed').value)||1;
+  el('realSpeedVal').textContent=r.toFixed(2)+'×';
+}
+
+async function realGenerate(){
+  if(!REAL.ok){ realHealth(); alert('先把本地代理跑起来并配好密钥。'); return; }
+  const sel=el('realAnchor');
+  const vk=sel&&sel.value;
+  if(!vk){ alert('先选一个形象（没有就在数智人控制台租一个）。'); return; }
+  const lines=stageLinesData();
+  if(!lines.length){ alert('先生成口播稿。'); return; }
+  const script=lines.map(l=>l.text).join('。').replace(/。。+/g,'。');
+  const speed=parseFloat(el('realSpeed').value)||1;
+  const btn=el('realBtn');
+  btn.disabled=true; btn.textContent='提交中…';
+  realStatus('正在提交到数智人…',null);
+  try{
+    const r=await fetch(realBase()+'/api/video',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({virtualmanKey:vk,script,speed,subtitles:true,smartAction:true})
+    });
+    const j=await r.json();
+    if(!j.ok) throw new Error(j.error||'提交失败');
+    REAL.taskId=j.taskId;
+    realStatus('已排队，TaskId '+j.taskId.slice(0,8)+'… 正在渲染（约需几十秒到几分钟）',0);
+    realPoll();
+  }catch(e){
+    btn.disabled=false; btn.textContent='生成真人视频';
+    realStatus('失败：'+e.message,true);
+  }
+}
+
+function realStatus(msg,isErr,progress){
+  const box=el('realStatus'); if(!box) return;
+  box.style.display='block';
+  box.className='real-status'+(isErr?' err':'');
+  const p=(progress!=null)?progress:null;
+  box.innerHTML=esc(msg)+(p!=null&&p>=0?'<div class="bar"><i style="width:'+Math.min(100,p)+'%"></i></div>':'');
+}
+
+async function realPoll(){
+  if(!REAL.taskId) return;
+  clearTimeout(REAL.pollTimer);
+  try{
+    const r=await fetch(realBase()+'/api/progress?taskId='+encodeURIComponent(REAL.taskId),{cache:'no-store'});
+    const j=await r.json();
+    if(!j.ok) throw new Error(j.error||'查询失败');
+    if(j.status==='SUCCESS' && j.mediaUrl){
+      realStatus('渲染完成，时长约 '+Math.round((j.durationMs||0)/1000)+' 秒。',false,100);
+      realPlay(j.mediaUrl);
+      const btn=el('realBtn'); btn.disabled=false; btn.textContent='重新生成';
+      return;
+    }
+    if(j.status==='FAIL'){
+      realStatus('数智人返回失败：'+(j.failMessage||'未知原因'),true);
+      const btn=el('realBtn'); btn.disabled=false; btn.textContent='重试';
+      return;
+    }
+    const label=j.status==='COMMIT'?'排队中（前面还有 '+(j.arrayCount||0)+' 个任务）':'渲染中';
+    realStatus(label+'… 已用 '+(j.progress>0?j.progress:0)+'%',false,Math.max(3,j.progress||0));
+    REAL.pollTimer=setTimeout(realPoll,3000);
+  }catch(e){
+    realStatus('查询出错：'+e.message+'（稍后重试）',true);
+    REAL.pollTimer=setTimeout(realPoll,6000);
+  }
+}
+
+function realPlay(url){
+  const box=el('realVideoBox'), v=el('realVideo'), dl=el('realDl');
+  if(!box||!v) return;
+  box.style.display='block';
+  v.src=url;
+  if(dl){ dl.href=url; }
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
 function stageLinesData(){
   if(!STATE.script) return [];
   const out=[];
@@ -1385,7 +1605,13 @@ function renderStage(){
   const lines=stageLinesData();
   const has=lines.length>0;
   el('stageEmpty').style.display=has?'none':'block';
-  el('stageBody').style.display=has?'block':'none';
+  // 只有线框模式才显示 stageBody；真人模式由 stageMode 控制
+  if(REAL.mode==='line'){
+    el('stageBody').style.display=has?'block':'none';
+  }else{
+    el('stageBody').style.display='none';
+    if(el('realBody')) el('realBody').style.display=has?'block':'none';
+  }
   if(!has){ el('stageLines').innerHTML=''; el('stageLines').dataset.sig=''; TTS.lines=[]; return; }
   TTS.lines=lines;
   const sig=lines.map(l=>l.raw).join('|');
